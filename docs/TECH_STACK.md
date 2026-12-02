@@ -18,16 +18,17 @@
 
 ## Development Tools
 
-| Tool           | Purpose                      |
-| -------------- | ---------------------------- |
-| pnpm           | Package management           |
-| ESLint         | Code linting                 |
-| Prettier       | Code formatting              |
-| Vitest         | Unit and integration testing |
-| Cypress        | End-to-end testing           |
-| GitHub Actions | CI/CD workflows              |
-| Vercel         | Application deployment       |
-| Penpot         | UI and design work           |
+| Tool           | Purpose                                            |
+| -------------- | -------------------------------------------------- |
+| pnpm           | Package management                                 |
+| Supabase CLI   | Local Supabase development and database migrations |
+| ESLint         | Code linting                                       |
+| Prettier       | Code formatting                                    |
+| Vitest         | Unit and integration testing                       |
+| Cypress        | End-to-end testing                                 |
+| GitHub Actions | CI/CD workflows                                    |
+| Vercel         | Application deployment                             |
+| Penpot         | UI and design work                                 |
 
 ## Development Methodology
 

@@ -1,4 +1,5 @@
 allowBuilds:
+  cypress: true
   supabase: true
 minimumReleaseAgeExclude:
   - '@next/env@16.5.0'

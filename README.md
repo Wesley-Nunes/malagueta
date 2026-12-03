@@ -18,7 +18,7 @@
 
 > **CI/CD & Deployment**  
 > ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-fff?style=for-the-badge&logo=githubactions&logoColor=2088FF "GitHub Actions")
-> ![Vercel](https://img.shields.io/badge/Vercel-fff?style=for-the-badge&logo=vercel&logoColor=000 "Vercel")
+> ![Vercel](https://img.shields.io/badge/Vercel-fff?style=for-the-badge&logo=vercel&logoColor=000 "Vercel")  
 > [![Unit Tests](https://github.com/Wesley-Nunes/malagueta/actions/workflows/unit_tests.yaml/badge.svg)](https://github.com/Wesley-Nunes/malagueta/actions/workflows/unit_tests.yaml)
 > [![E2E Tests](https://github.com/Wesley-Nunes/malagueta/actions/workflows/e2e_tests.yaml/badge.svg)](https://github.com/Wesley-Nunes/malagueta/actions/workflows/e2e_tests.yaml)
 > [![Code Quality](https://github.com/Wesley-Nunes/malagueta/actions/workflows/code_quality.yaml/badge.svg)](https://github.com/Wesley-Nunes/malagueta/actions/workflows/code_quality.yaml)
@@ -70,3 +70,7 @@ pnpm build
 - [Technology Stack](docs/TECH_STACK.md)
 - [Testing Strategy](docs/TESTING.md)
 - [Coding Standards](docs/CODING_STANDARDS.md)
+
+## <a name="license">License</a>
+
+This project is licensed under the MIT License.

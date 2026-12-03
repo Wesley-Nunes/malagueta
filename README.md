@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+> **Technology Stack**  
+> ![Node.js](https://img.shields.io/badge/Node.js-26-339933?style=for-the-badge&logo=nodedotjs&logoColor=white "Node.js")
+> ![TypeScript](https://img.shields.io/badge/TypeScript-fff?style=for-the-badge&logo=typescript&logoColor=3178C6 "TypeScript")
+> ![Next.js](https://img.shields.io/badge/Next.js-fff?style=for-the-badge&logo=next.js&logoColor=000 "Next.js")
+> ![React](https://img.shields.io/badge/React-fff?style=for-the-badge&logo=react&logoColor=61DAFB "React")
+> ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-fff?style=for-the-badge&logo=tailwindcss&logoColor=06B6D4 "Tailwind CSS")
+> ![Supabase](https://img.shields.io/badge/Supabase-fff?style=for-the-badge&logo=supabase&logoColor=3FCF8E "Supabase")
+> ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-fff?style=for-the-badge&logo=postgresql&logoColor=4169E1 "PostgreSQL")
+
+> **Development/Testing Tools**  
+> ![pnpm](https://img.shields.io/badge/pnpm-fff?style=for-the-badge&logo=pnpm&logoColor=F69220 "pnpm")
+> ![Supabase CLI](https://img.shields.io/badge/Supabase_CLI-fff?style=for-the-badge&logo=supabase&logoColor=3FCF8E "Supabase CLI")
+> ![ESLint](https://img.shields.io/badge/ESLint-fff?style=for-the-badge&logo=eslint&logoColor=4B32C3 "ESLint")
+> ![Prettier](https://img.shields.io/badge/Prettier-fff?style=for-the-badge&logo=prettier&logoColor=F7B93E "Prettier")
+> ![Vitest](https://img.shields.io/badge/Vitest-fff?style=for-the-badge&logo=vitest&logoColor=6E9F18 "Vitest")
+> ![Cypress](https://img.shields.io/badge/Cypress-fff?style=for-the-badge&logo=cypress&logoColor=69D3A7 "Cypress")
+> ![Penpot](https://img.shields.io/badge/Penpot-fff?style=for-the-badge&logo=penpot&logoColor=000 "Penpot")
+
+> **CI/CD & Deployment**  
+> ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-fff?style=for-the-badge&logo=githubactions&logoColor=2088FF "GitHub Actions")
+> ![Vercel](https://img.shields.io/badge/Vercel-fff?style=for-the-badge&logo=vercel&logoColor=000 "Vercel")  
+> [![Unit Tests](https://github.com/Wesley-Nunes/malagueta/actions/workflows/unit_tests.yaml/badge.svg)](https://github.com/Wesley-Nunes/malagueta/actions/workflows/unit_tests.yaml)
+> [![E2E Tests](https://github.com/Wesley-Nunes/malagueta/actions/workflows/e2e_tests.yaml/badge.svg)](https://github.com/Wesley-Nunes/malagueta/actions/workflows/e2e_tests.yaml)
+> [![Code Quality](https://github.com/Wesley-Nunes/malagueta/actions/workflows/code_quality.yaml/badge.svg)](https://github.com/Wesley-Nunes/malagueta/actions/workflows/code_quality.yaml)
+
+---
+
+# malagueta
+
+An open-source meal orchestration platform that transforms individual recipes into optimized, executable cooking plans.
+
+Malagueta helps you combine recipes, adapt ingredient quantities, validate kitchen resources, and coordinate the preparation of complete meals.
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 26 LTS
+- pnpm 12
+
+### Installation
+
+Install project dependencies:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Start Local Supabase
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**TBD**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Development
 
-## Learn More
+Start the application:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Build
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm build
+```
 
-## Deploy on Vercel
+## Documentation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- [Project Overview](docs/PROJECT.md)
+- [Technology Stack](docs/TECH_STACK.md)
+- [Testing Strategy](docs/TESTING.md)
+- [Coding Standards](docs/CODING_STANDARDS.md)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## <a name="license">License</a>
+
+This project is licensed under the MIT License.

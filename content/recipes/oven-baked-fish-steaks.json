@@ -26,7 +26,7 @@
               "instruction": "TODO: set the oven temperature and let it come to heat.",
               "durationMin": 10,
               "dependsOn": [],
-              "resources": []
+              "resources": [{ "resource": "oven", "units": 1 }]
             }
           ]
         },
@@ -53,6 +53,20 @@
           ]
         },
         {
+          "id": "marinate",
+          "name": "Marinate the fish",
+          "actions": [
+            {
+              "id": "marinate-fish",
+              "name": "Marinate the fish",
+              "instruction": "TODO: put the seasoned steaks in a mixing bowl with the marinade and let them rest.",
+              "durationMin": 20,
+              "dependsOn": ["season-steaks"],
+              "resources": [{ "resource": "bowl", "units": 1 }]
+            }
+          ]
+        },
+        {
           "id": "bake",
           "name": "Bake the fish",
           "actions": [
@@ -61,8 +75,11 @@
               "name": "Place the fish in the oven",
               "instruction": "TODO: arrange the steaks in the pan and put them in the oven.",
               "durationMin": 1,
-              "dependsOn": ["preheat-oven", "season-steaks"],
-              "resources": [{ "resource": "cook", "units": 1 }]
+              "dependsOn": ["preheat-oven", "marinate-fish"],
+              "resources": [
+                { "resource": "cook", "units": 1 },
+                { "resource": "oven", "units": 1 }
+              ]
             },
             {
               "id": "bake-fish",

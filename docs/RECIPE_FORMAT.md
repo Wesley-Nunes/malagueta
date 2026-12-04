@@ -99,7 +99,7 @@ An ingredient has a `name` and a `quantity`, both non-empty strings.
 | `dependsOn`   | array of strings  | Action ids that must finish first. Defaults to `[]`.                   |
 | `resources`   | array of demands  | Resources occupied during the action. Defaults to `[]`.                |
 
-A resource demand is `{ "resource": "cook" | "oven" | "burner", "units": integer }`. An action cannot demand the same resource twice.
+A resource demand is `{ "resource": "cook" | "oven" | "burner" | "bowl", "units": integer }`. An action cannot demand the same resource twice.
 
 ## Resources and capacity
 
@@ -110,8 +110,13 @@ The recipe declares demand; the kitchen declares capacity. Current capacities:
 | `cook`   | 1        | One cook; hands-on actions cannot overlap.   |
 | `oven`   | 2        | Two oven trays can be used at the same time. |
 | `burner` | 1        | One burner is available.                     |
+| `bowl`   | 1        | One mixing bowl is available.                |
 
-An action that needs no resource is a waiting action: resting, marinating or letting the oven come to temperature. Waiting actions overlap freely.
+A bowl is a vessel resource: use it when an action occupies a container that another action could need, such as marinating. A bowl action does not consume the cook unless the cook is actively working on it.
+
+An action that needs no resource is a waiting action: resting or letting the oven come to temperature. Waiting actions overlap freely.
+
+The resource set is closed in 0.1.0: a recipe cannot invent a resource. Adding one is a schema and capacity change, not a recipe-only change.
 
 Demanding more units than the kitchen capacity is an error and the plan is not generated.
 

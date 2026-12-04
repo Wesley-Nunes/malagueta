@@ -8,6 +8,14 @@ describe("getRecipe", () => {
     expect(recipe.name).toBe("Oven-Baked Fish Steaks");
     expect(recipe.servings).toBe(4);
     expect(recipe.components).toHaveLength(1);
+
+    const marinate = recipe.components[0]?.steps
+      .find((step) => step.id === "marinate")
+      ?.actions.find((action) => action.id === "marinate-fish");
+
+    expect(marinate?.resources).toEqual([
+      { resource: "bowl", units: 1 },
+    ]);
   });
 
   it("rejects a slug that escapes the recipes directory", async () => {

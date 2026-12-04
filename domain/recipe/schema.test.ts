@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { RecipeSchema } from "./schema";
+import { RecipeSchema, type ResourceId } from "./schema";
 
 type ActionInput = {
   id: string;
   dependsOn?: string[];
   durationMin?: number;
   resources?: Array<{
-    resource: "cook" | "oven" | "burner";
+    resource: ResourceId;
     units: number;
   }>;
 };
@@ -59,6 +59,19 @@ function messagesOf(recipe: unknown): string[] {
 describe("RecipeSchema", () => {
   it("accepts a valid recipe", () => {
     const result = RecipeSchema.safeParse(recipeWith([{ id: "action" }]));
+
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a bowl resource", () => {
+    const result = RecipeSchema.safeParse(
+      recipeWith([
+        {
+          id: "marinate",
+          resources: [{ resource: "bowl", units: 1 }],
+        },
+      ]),
+    );
 
     expect(result.success).toBe(true);
   });

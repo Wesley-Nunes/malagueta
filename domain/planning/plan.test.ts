@@ -57,6 +57,10 @@ function oven(units = 1): ResourceDemand[] {
   return [{ resource: "oven", units }];
 }
 
+function bowl(units = 1): ResourceDemand[] {
+  return [{ resource: "bowl", units }];
+}
+
 describe("buildPlan", () => {
   it("schedules a dependency chain backwards from the serve time", () => {
     const plan = buildPlan(
@@ -110,6 +114,39 @@ describe("buildPlan", () => {
     expect(byId.get("oven")?.endMin).toBe(600);
   });
 
+  it("overlaps a bowl action with oven and cook actions", () => {
+    const plan = buildPlan(
+      makeMeal([
+        { id: "marinate", durationMin: 20, resources: bowl() },
+        { id: "preheat", durationMin: 10, resources: oven() },
+        { id: "prep", durationMin: 5, resources: cook() },
+      ]),
+      600,
+    );
+
+    const byId = new Map(
+      plan.actions.map((action) => [action.actionId, action]),
+    );
+
+    expect(byId.get("marinate")?.startMin).toBe(580);
+    expect(byId.get("preheat")?.startMin).toBe(590);
+    expect(byId.get("prep")?.startMin).toBe(595);
+  });
+
+  it("serializes two bowl actions when the bowl has capacity 1", () => {
+    const plan = buildPlan(
+      makeMeal([
+        { id: "first", durationMin: 10, resources: bowl() },
+        { id: "second", durationMin: 10, resources: bowl() },
+      ]),
+      600,
+    );
+
+    const starts = plan.actions.map((action) => action.startMin);
+
+    expect(starts).toEqual([580, 590]);
+  });
+
   it("serializes hands-on actions because the cook has capacity 1", () => {
     const plan = buildPlan(
       makeMeal([
@@ -145,6 +182,7 @@ describe("buildPlan", () => {
       cook: 1,
       oven: 2,
       burner: 1,
+      bowl: 1,
     });
 
     const starts = plan.actions.map((action) => action.startMin);
@@ -161,6 +199,7 @@ describe("buildPlan", () => {
       cook: 1,
       oven: 1,
       burner: 1,
+      bowl: 1,
     });
 
     const starts = plan.actions.map((action) => action.startMin);

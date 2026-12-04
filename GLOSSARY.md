@@ -25,7 +25,7 @@ An atomic timed unit of work that a plan places, such as "place the fish in the 
 _Avoid_: Task, substep
 
 **Resource**:
-Something that performs or hosts actions, such as the cook, an oven, or a burner.
+Something that performs or hosts actions, such as the cook, an oven, a burner, or a mixing bowl.
 _Avoid_: Equipment, tool
 
 **Capacity**:

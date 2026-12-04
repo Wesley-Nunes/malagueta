@@ -9,7 +9,12 @@ export const IdSchema = z
 
 export const RecipeSlugSchema = IdSchema;
 
-export const ResourceIdSchema = z.enum(["cook", "oven", "burner"]);
+export const ResourceIdSchema = z.enum([
+  "cook",
+  "oven",
+  "burner",
+  "bowl",
+]);
 
 export const ResourceDemandSchema = z.object({
   resource: ResourceIdSchema,

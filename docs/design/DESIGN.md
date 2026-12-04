@@ -100,7 +100,7 @@ States: collapsed, expanded, active, complete, partially complete.
 
 ### `ActionRow`
 
-The checkable unit. Shows name, instruction, duration, resource demands, start and end time.
+The checkable unit. Shows name, instruction, duration, resource demands (`cook`, `oven`, `burner`, `bowl`), start and end time.
 
 States: unchecked, checked, ready (visual pulse at the planned end), overdue, active.
 

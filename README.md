@@ -70,6 +70,8 @@ pnpm build
 - [Technology Stack](docs/TECH_STACK.md)
 - [Testing Strategy](docs/TESTING.md)
 - [Coding Standards](docs/CODING_STANDARDS.md)
+- [Recipe Format](docs/RECIPE_FORMAT.md)
+- [Design Document](docs/design/DESIGN.md)
 
 ## <a name="license">License</a>
 

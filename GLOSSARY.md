@@ -1,0 +1,53 @@
+# Malagueta
+
+Malagueta turns recipes into an executable cooking plan for a meal.
+
+## Language
+
+**Recipe**:
+A set of cooking instructions for one dish, written for a fixed number of portions.
+_Avoid_: Dish, formula
+
+**Meal**:
+A collection of recipes prepared and served together.
+_Avoid_: Menu, dinner
+
+**Component**:
+A part of a recipe that is prepared and served as a unit.
+_Avoid_: Section, part
+
+**Step**:
+A coarse instruction a cook reads, grouping the actions that carry it out.
+_Avoid_: Phase, stage
+
+**Action**:
+An atomic timed unit of work that a plan places, such as "place the fish in the oven".
+_Avoid_: Task, substep
+
+**Resource**:
+Something that performs or hosts actions, such as the cook, an oven, or a burner.
+_Avoid_: Equipment, tool
+
+**Capacity**:
+The number of units of a resource available at the same time.
+_Avoid_: Limit, slot
+
+**Serve Time**:
+The moment a meal is intended to be ready to eat.
+_Avoid_: Deadline, target time
+
+**Plan**:
+The timed arrangement of a meal's actions, ending at the serve time.
+_Avoid_: Schedule, timetable
+
+**Execution**:
+The act of following a plan while cooking.
+_Avoid_: Run, session
+
+**Portion**:
+One serving of a recipe or meal; a recipe's quantities are written for a fixed number of portions.
+_Avoid_: Unit, share
+
+**Infeasible Plan**:
+A plan whose required start lies in the past, so the meal cannot be ready at the requested serve time.
+_Avoid_: Invalid plan, late plan

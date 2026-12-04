@@ -40,7 +40,7 @@ Its responsibilities include:
 - Identifying required ingredients and kitchen resources.
 - Resolving preparation dependencies.
 - Coordinating preparation times and parallel tasks.
-- Generating an optimized cooking schedule.
+- Generating an optimized cooking plan.
 
 ### Execution
 
@@ -55,7 +55,7 @@ It presents preparation tasks in an ordered sequence, accounting for dependencie
 3. Define the desired portions or total food weight.
 4. Calculate the required ingredient quantities.
 5. Validate ingredients and kitchen resources.
-6. Generate an optimized cooking schedule.
+6. Generate an optimized cooking plan.
 7. Follow the resulting plan to prepare the meal.
 
 ## Architectural Direction

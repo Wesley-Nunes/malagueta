@@ -19,7 +19,7 @@ The spec is not an ADR and not a glossary. ADRs record hard-to-reverse decisions
 
 ## 1. `to-spec`
 
-Inputs: the conversation, `docs/PROJECT.md`, `GLOSSARY.md`, `docs/adr/`, and the codebase.
+Inputs: the conversation, `docs/PROJECT.md`, `docs/GLOSSARY.md`, `docs/adr/`, and the codebase.
 
 - Explore the current state of the code. Use the glossary vocabulary and respect existing ADRs.
 - Sketch the testing seams at the highest possible point. Prefer existing seams; fewer is better. Confirm the seams with the user before writing.
@@ -54,6 +54,7 @@ Inputs: the spec and the ticket graph.
 - Recompute the frontier and start newly unblocked implementers.
 - After all tickets, call `code-review` on the integration branch and fix the findings in one fresh implementer.
 - Open or mark ready the pull request, close tickets the way the tracker closes work, and clean up worktrees.
+- Assign the pull request to `@Wesley-Nunes-Agents`. When it is ready for human review, apply the `ready-for-human` label and request review from `@Wesley-Nunes`.
 
 ## Failure modes this prevents
 

@@ -30,10 +30,18 @@ Rules:
 - No tickets before the spec exists; never reverse-engineer tickets from code.
 - Tickets are vertical slices, not layers. Each must be demoable or verifiable on its own.
 - Propose the testing seams in the spec and confirm them with the user before publishing it.
-- `GLOSSARY.md` and `docs/adr/` are inputs to the spec, not substitutes for it.
+- `docs/GLOSSARY.md` and `docs/adr/` are inputs to the spec, not substitutes for it.
 - A small fix that stays in one layer may skip the workflow. When in doubt, use it.
 
 See [`docs/agents/spec-workflow.md`](docs/agents/spec-workflow.md) for the detailed procedure.
+
+### Pull Requests
+
+When an agent opens a pull request:
+
+- Assign it to `@Wesley-Nunes-Agents`.
+- When it is ready for human review, apply the `ready-for-human` label and request review from `@Wesley-Nunes`.
+- Do not apply `ready-for-human` while checks are failing or the code review is outstanding.
 
 ## Documentation
 
@@ -61,4 +69,4 @@ Five canonical triage roles, using the default label strings. See `docs/agents/t
 
 ### Domain docs
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `docs/GLOSSARY.md` and one `docs/adr/` directory. See `docs/agents/domain.md`.

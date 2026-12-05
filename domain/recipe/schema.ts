@@ -1,10 +1,37 @@
 import { z } from "zod";
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const ID_MESSAGE =
-  'Use lowercase letters, digits and single hyphens, for example "bake-fish".';
-const SLUG_MESSAGE =
-  'Use lowercase letters, digits and single hyphens, for example "oven-baked-fish-steaks".';
+
+function identifierSchema(requiredMessage: string, example: string) {
+  return z
+    .string()
+    .min(1, requiredMessage)
+    .regex(
+      ID_PATTERN,
+      `Use lowercase letters, digits and single hyphens, for example "${example}".`,
+    );
+}
+
+function reportDuplicateId(
+  ctx: z.RefinementCtx,
+  ids: Set<string>,
+  id: string,
+  kind: "component" | "step" | "action",
+  path: (string | number)[],
+): void {
+  if (ids.has(id)) {
+    const label = kind.charAt(0).toUpperCase() + kind.slice(1);
+
+    ctx.addIssue({
+      code: "custom",
+      message: `Duplicate ${kind} id "${id}". ${label} ids must be unique within a recipe.`,
+      path: [...path, "id"],
+    });
+    return;
+  }
+
+  ids.add(id);
+}
 
 export const RESOURCE_IDS = ["cook", "oven", "burner", "bowl"] as const;
 
@@ -17,54 +44,61 @@ export const RESOURCE_CAPACITY: Record<ResourceId, number> = {
   bowl: 1,
 };
 
-export const IdSchema = z
-  .string()
-  .min(1, "An id is required.")
-  .regex(ID_PATTERN, ID_MESSAGE);
+export const IdSchema = identifierSchema("An id is required.", "bake-fish");
 
-export const RecipeSlugSchema = z
-  .string()
-  .min(1, "A slug is required.")
-  .regex(ID_PATTERN, SLUG_MESSAGE);
+export const RecipeSlugSchema = identifierSchema(
+  "A slug is required.",
+  "oven-baked-fish-steaks",
+);
 
-export const ResourceDemandSchema = z.object({
-  resource: ResourceIdSchema,
-  units: z
-    .number()
-    .int("Units must be a whole number.")
-    .positive("Units must be at least 1."),
-});
+export const ResourceDemandSchema = z
+  .object({
+    resource: ResourceIdSchema,
+    units: z
+      .number()
+      .int("Units must be a whole number.")
+      .positive("Units must be at least 1."),
+  })
+  .strict();
 
-export const ActionSchema = z.object({
-  id: IdSchema,
-  name: z.string().min(1, "Give the action a name."),
-  instruction: z.string().min(1, "Tell the cook what to do."),
-  durationMin: z
-    .number()
-    .int("A duration must be a whole number of minutes.")
-    .positive("A duration must be greater than zero."),
-  dependsOn: z.array(IdSchema).default([]),
-  resources: z.array(ResourceDemandSchema).default([]),
-});
+export const ActionSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string().min(1, "Give the action a name."),
+    instruction: z.string().min(1, "Tell the cook what to do."),
+    durationMin: z
+      .number()
+      .int("A duration must be a whole number of minutes.")
+      .positive("A duration must be greater than zero."),
+    dependsOn: z.array(IdSchema).default([]),
+    resources: z.array(ResourceDemandSchema).default([]),
+  })
+  .strict();
 
-export const StepSchema = z.object({
-  id: IdSchema,
-  name: z.string().min(1, "Give the step a name."),
-  actions: z.array(ActionSchema).min(1, "A step needs at least one action."),
-});
+export const StepSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string().min(1, "Give the step a name."),
+    actions: z.array(ActionSchema).min(1, "A step needs at least one action."),
+  })
+  .strict();
 
-export const ComponentSchema = z.object({
-  id: IdSchema,
-  name: z.string().min(1, "Give the component a name."),
-  steps: z
-    .array(StepSchema)
-    .min(1, "A component needs at least one step."),
-});
+export const ComponentSchema = z
+  .object({
+    id: IdSchema,
+    name: z.string().min(1, "Give the component a name."),
+    steps: z
+      .array(StepSchema)
+      .min(1, "A component needs at least one step."),
+  })
+  .strict();
 
-export const IngredientSchema = z.object({
-  name: z.string().min(1, "An ingredient needs a name."),
-  quantity: z.string().min(1, "An ingredient needs a quantity."),
-});
+export const IngredientSchema = z
+  .object({
+    name: z.string().min(1, "An ingredient needs a name."),
+    quantity: z.string().min(1, "An ingredient needs a quantity."),
+  })
+  .strict();
 
 export const RecipeSchema = z
   .object({
@@ -83,12 +117,14 @@ export const RecipeSchema = z
       .array(ComponentSchema)
       .min(1, "A recipe needs at least one component."),
   })
+  .strict()
   .superRefine((recipe, ctx) => {
     const componentIds = new Set<string>();
     const stepIds = new Set<string>();
-    const actionIds = new Set<string>();
-    const actionPaths = new Map<string, (string | number)[]>();
-    const actionDependencies = new Map<string, string[]>();
+    const actionsById = new Map<
+      string,
+      { path: (string | number)[]; dependencies: string[] }
+    >();
 
     recipe.components.forEach((component, componentIndex) => {
       const componentPath: (string | number)[] = [
@@ -96,14 +132,13 @@ export const RecipeSchema = z
         componentIndex,
       ];
 
-      if (componentIds.has(component.id)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `Duplicate component id "${component.id}". Component ids must be unique within a recipe.`,
-          path: [...componentPath, "id"],
-        });
-      }
-      componentIds.add(component.id);
+      reportDuplicateId(
+        ctx,
+        componentIds,
+        component.id,
+        "component",
+        componentPath,
+      );
 
       component.steps.forEach((step, stepIndex) => {
         const stepPath: (string | number)[] = [
@@ -112,14 +147,7 @@ export const RecipeSchema = z
           stepIndex,
         ];
 
-        if (stepIds.has(step.id)) {
-          ctx.addIssue({
-            code: "custom",
-            message: `Duplicate step id "${step.id}". Step ids must be unique within a recipe.`,
-            path: [...stepPath, "id"],
-          });
-        }
-        stepIds.add(step.id);
+        reportDuplicateId(ctx, stepIds, step.id, "step", stepPath);
 
         step.actions.forEach((action, actionIndex) => {
           const actionPath: (string | number)[] = [
@@ -128,16 +156,20 @@ export const RecipeSchema = z
             actionIndex,
           ];
 
-          if (actionIds.has(action.id)) {
+          if (actionsById.has(action.id)) {
             ctx.addIssue({
               code: "custom",
               message: `Duplicate action id "${action.id}". Action ids must be unique within a recipe.`,
               path: [...actionPath, "id"],
             });
+          } else {
+            // Keep the first occurrence so a later duplicate cannot overwrite
+            // the path or dependencies used for diagnostics and cycle checks.
+            actionsById.set(action.id, {
+              path: actionPath,
+              dependencies: action.dependsOn,
+            });
           }
-          actionIds.add(action.id);
-          actionPaths.set(action.id, actionPath);
-          actionDependencies.set(action.id, action.dependsOn);
 
           const seenResources = new Set<string>();
 
@@ -165,9 +197,7 @@ export const RecipeSchema = z
       });
     });
 
-    for (const [actionId, dependencies] of actionDependencies) {
-      const actionPath = actionPaths.get(actionId) ?? [];
-
+    for (const [actionId, { path: actionPath, dependencies }] of actionsById) {
       dependencies.forEach((dependency, dependencyIndex) => {
         if (dependency === actionId) {
           ctx.addIssue({
@@ -178,7 +208,7 @@ export const RecipeSchema = z
           return;
         }
 
-        if (!actionIds.has(dependency)) {
+        if (!actionsById.has(dependency)) {
           ctx.addIssue({
             code: "custom",
             message: `Action "${actionId}" depends on unknown action "${dependency}". Add the action or fix the id.`,
@@ -209,7 +239,7 @@ export const RecipeSchema = z
           ctx.addIssue({
             code: "custom",
             message: `Dependency cycle detected: ${cycle}. Remove one dependency to break it.`,
-            path: actionPaths.get(actionId) ?? [],
+            path: actionsById.get(actionId)?.path ?? [],
           });
         }
         return;
@@ -218,8 +248,8 @@ export const RecipeSchema = z
       visitState.set(actionId, "visiting");
       stack.push(actionId);
 
-      for (const dependency of actionDependencies.get(actionId) ?? []) {
-        if (dependency !== actionId && actionIds.has(dependency)) {
+      for (const dependency of actionsById.get(actionId)?.dependencies ?? []) {
+        if (dependency !== actionId && actionsById.has(dependency)) {
           visit(dependency);
         }
       }
@@ -228,7 +258,7 @@ export const RecipeSchema = z
       visitState.set(actionId, "visited");
     };
 
-    for (const actionId of actionIds) {
+    for (const actionId of actionsById.keys()) {
       visit(actionId);
     }
   });

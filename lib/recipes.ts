@@ -50,15 +50,9 @@ export async function getRecipe(
   const recipeSlug = parsedSlug.data;
   const fileName = `${recipeSlug}.json`;
   const directory = path.resolve(recipesDirectory);
+  // RecipeSlugSchema rejects "/", "." and "..", so the slug cannot escape
+  // the recipes directory; it is the traversal guard.
   const filePath = path.resolve(directory, fileName);
-  const relativePath = path.relative(directory, filePath);
-
-  if (relativePath !== fileName) {
-    throw new Error(
-      `Invalid recipe slug "${slug}". The recipe must stay inside the recipes directory.`,
-    );
-  }
-
   const fileLabel = displayPath(filePath);
   let contents: string;
 
@@ -86,6 +80,17 @@ export async function getRecipe(
     );
   }
 
+  const declaredSlug =
+    typeof data === "object" && data !== null && "slug" in data
+      ? (data as { slug?: unknown }).slug
+      : undefined;
+
+  if (typeof declaredSlug === "string" && declaredSlug !== recipeSlug) {
+    throw new Error(
+      `Recipe file "${fileName}" declares slug "${declaredSlug}". The slug field must match the file name.`,
+    );
+  }
+
   const result = RecipeSchema.safeParse(data);
 
   if (!result.success) {
@@ -100,12 +105,6 @@ export async function getRecipe(
 
     throw new Error(
       `Recipe "${recipeSlug}" is invalid (${fileLabel}):\n${details}`,
-    );
-  }
-
-  if (result.data.slug !== recipeSlug) {
-    throw new Error(
-      `Recipe file "${fileName}" declares slug "${result.data.slug}". The slug field must match the file name.`,
     );
   }
 

@@ -3,39 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { getRecipe } from "./recipes";
-
-function validRecipe(slug: string) {
-  return {
-    schemaVersion: 1,
-    slug,
-    name: "Test recipe",
-    description: "A recipe used by the loader tests.",
-    servings: 2,
-    ingredients: [{ name: "Ingredient", quantity: "1" }],
-    components: [
-      {
-        id: "component",
-        name: "Component",
-        steps: [
-          {
-            id: "step",
-            name: "Step",
-            actions: [
-              {
-                id: "action",
-                name: "Action",
-                instruction: "Do the action.",
-                durationMin: 5,
-                dependsOn: [],
-                resources: [{ resource: "bowl", units: 1 }],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-}
+import { findAction, makeRecipe } from "../test/fixtures/recipe";
 
 describe("getRecipe", () => {
   it("loads and validates the demo recipe skeleton by slug", async () => {
@@ -45,17 +13,16 @@ describe("getRecipe", () => {
     expect(recipe.servings).toBe(4);
     expect(recipe.components).toHaveLength(1);
 
-    const marinate = recipe.components[0]?.steps
-      .find((step) => step.id === "marinate")
-      ?.actions.find((action) => action.id === "marinate-fish");
-
-    expect(marinate?.resources).toEqual([{ resource: "bowl", units: 1 }]);
+    expect(findAction(recipe, "marinate-fish")?.resources).toEqual([
+      { resource: "bowl", units: 1 },
+    ]);
   });
 
   it("rejects a slug that escapes the recipes directory", async () => {
     for (const slug of [
       "../package",
       "../../etc/passwd",
+      "a/b",
       "recipes/oven-baked-fish-steaks",
       "..",
       "",
@@ -80,7 +47,19 @@ describe("getRecipe", () => {
     it("rejects a file whose slug does not match its file name", async () => {
       await writeFile(
         path.join(directory, "wrong.json"),
-        JSON.stringify(validRecipe("right")),
+        JSON.stringify(makeRecipe({ slug: "right" })),
+        "utf8",
+      );
+
+      await expect(getRecipe("wrong", directory)).rejects.toThrow(
+        'declares slug "right"',
+      );
+    });
+
+    it("reports the slug mismatch before other invalid fields", async () => {
+      await writeFile(
+        path.join(directory, "wrong.json"),
+        JSON.stringify({ ...makeRecipe({ slug: "right" }), servings: 0 }),
         "utf8",
       );
 
@@ -110,7 +89,7 @@ describe("getRecipe", () => {
     it("reports the offending field of an invalid recipe", async () => {
       await writeFile(
         path.join(directory, "broken.json"),
-        JSON.stringify({ ...validRecipe("broken"), servings: 0 }),
+        JSON.stringify({ ...makeRecipe({ slug: "broken" }), servings: 0 }),
         "utf8",
       );
 

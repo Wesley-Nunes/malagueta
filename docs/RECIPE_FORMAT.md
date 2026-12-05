@@ -94,6 +94,10 @@ Write the quantity as the cook should read it: `"4"`, `"200 g"`,
 A resource demand is `{ "resource": "cook" | "oven" | "burner" | "bowl",
 "units": integer }`. Units are whole numbers and at least `1`.
 
+Only the fields listed above are allowed at each level. A misspelled field or a
+field placed on the wrong level (such as `durationMin` on a step) is rejected
+rather than silently ignored, so the error names the unknown field to fix.
+
 Give an action its own entry only when it has a distinct duration, dependency
 or resource boundary. Continuous work stays one action. A very short action is
 fine when it marks a resource or dependency change, such as putting a dish in
@@ -163,6 +167,8 @@ The loader rejects a recipe when:
   the file name;
 - `schemaVersion` is not `1`;
 - a slug, component id, step id or action id is malformed;
+- a field is unknown or belongs on another level, so a typo cannot be dropped
+  silently;
 - component ids, step ids or action ids are duplicated;
 - a component has no steps, a step has no actions, or a recipe has no
   components or ingredients;

@@ -1,66 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
 import { RESOURCE_CAPACITY, RecipeSchema } from "./schema";
-
-type ActionInput = {
-  id: string;
-  durationMin?: number;
-  dependsOn?: string[];
-  resources?: Array<{ resource: string; units: number }>;
-};
-
-type StepInput = {
-  id?: string;
-  actions?: ActionInput[];
-};
-
-type ComponentInput = {
-  id?: string;
-  steps?: StepInput[];
-};
-
-type RecipeInput = {
-  slug?: string;
-  components?: ComponentInput[];
-};
-
-function makeAction(input: ActionInput) {
-  return {
-    id: input.id,
-    name: `Action ${input.id}`,
-    instruction: `Do ${input.id}.`,
-    durationMin: input.durationMin ?? 5,
-    dependsOn: input.dependsOn ?? [],
-    resources: input.resources ?? [],
-  };
-}
-
-function makeStep(input: StepInput = {}) {
-  return {
-    id: input.id ?? "step",
-    name: "Step",
-    actions: (input.actions ?? [{ id: "action" }]).map(makeAction),
-  };
-}
-
-function makeComponent(input: ComponentInput = {}) {
-  return {
-    id: input.id ?? "component",
-    name: "Component",
-    steps: (input.steps ?? [{}]).map(makeStep),
-  };
-}
-
-function makeRecipe(input: RecipeInput = {}) {
-  return {
-    schemaVersion: 1,
-    slug: input.slug ?? "test-recipe",
-    name: "Test recipe",
-    description: "A recipe used by the schema tests.",
-    servings: 2,
-    ingredients: [{ name: "Ingredient", quantity: "1" }],
-    components: (input.components ?? [{}]).map(makeComponent),
-  };
-}
+import { makeRecipe } from "../../test/fixtures/recipe";
 
 function messagesOf(recipe: unknown): string[] {
   const result = RecipeSchema.safeParse(recipe);
@@ -110,6 +51,32 @@ describe("RecipeSchema", () => {
     });
   });
 
+  it("rejects an unknown action field", () => {
+    const messages = messagesOf(
+      makeRecipe({
+        components: [
+          {
+            steps: [{ actions: [{ id: "bake-fish", time: 5 }] }],
+          },
+        ],
+      }),
+    );
+
+    expect(messages.some((message) => message.includes("time"))).toBe(true);
+  });
+
+  it("rejects an unknown step field", () => {
+    const messages = messagesOf(
+      makeRecipe({
+        components: [{ steps: [{ durationMin: 5 }] }],
+      }),
+    );
+
+    expect(
+      messages.some((message) => message.includes("durationMin")),
+    ).toBe(true);
+  });
+
   it("rejects a malformed slug", () => {
     const messages = messagesOf(makeRecipe({ slug: "Bad Slug" }));
 
@@ -150,6 +117,12 @@ describe("RecipeSchema", () => {
     expect(
       messages.some((message) => message.includes("lowercase letters")),
     ).toBe(true);
+  });
+
+  it("rejects a schema version other than one", () => {
+    const messages = messagesOf({ ...makeRecipe(), schemaVersion: 2 });
+
+    expect(messages).toContain("schemaVersion must be 1.");
   });
 
   it("rejects duplicate component ids", () => {
@@ -194,6 +167,53 @@ describe("RecipeSchema", () => {
     expect(messages).toContain(
       'Duplicate action id "bake-fish". Action ids must be unique within a recipe.',
     );
+  });
+
+  it("keeps the first action's diagnostics when an id is duplicated", () => {
+    const result = RecipeSchema.safeParse(
+      makeRecipe({
+        components: [
+          {
+            steps: [
+              {
+                actions: [
+                  { id: "bake-fish" },
+                  { id: "bake-fish", dependsOn: ["missing"] },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(result.success).toBe(false);
+
+    if (result.success) {
+      return;
+    }
+
+    const duplicate = result.error.issues.find((issue) =>
+      issue.message.startsWith('Duplicate action id "bake-fish"'),
+    );
+
+    expect(duplicate?.path).toEqual([
+      "components",
+      0,
+      "steps",
+      0,
+      "actions",
+      1,
+      "id",
+    ]);
+
+    expect(
+      result.error.issues.some(
+        (issue) =>
+          issue.message.includes('depends on unknown action "missing"') &&
+          issue.path[4] === 0,
+      ),
+    ).toBe(false);
   });
 
   it("rejects a dependency on an unknown action", () => {
@@ -287,6 +307,39 @@ describe("RecipeSchema", () => {
     );
   });
 
+  it("rejects an unknown resource", () => {
+    const result = RecipeSchema.safeParse(
+      makeRecipe({
+        components: [
+          {
+            steps: [
+              {
+                actions: [
+                  {
+                    id: "grill-fish",
+                    resources: [{ resource: "grill", units: 1 }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(result.success).toBe(false);
+
+    if (result.success) {
+      return;
+    }
+
+    expect(
+      result.error.issues.some((issue) =>
+        issue.path.includes("resource"),
+      ),
+    ).toBe(true);
+  });
+
   it("rejects a demand above the cook capacity", () => {
     const messages = messagesOf(
       makeRecipe({
@@ -337,6 +390,129 @@ describe("RecipeSchema", () => {
     );
   });
 
+  it("rejects units that are zero, negative or fractional", () => {
+    const zero = messagesOf(
+      makeRecipe({
+        components: [
+          {
+            steps: [
+              {
+                actions: [
+                  {
+                    id: "stir",
+                    resources: [{ resource: "cook", units: 0 }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const negative = messagesOf(
+      makeRecipe({
+        components: [
+          {
+            steps: [
+              {
+                actions: [
+                  {
+                    id: "stir",
+                    resources: [{ resource: "cook", units: -1 }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const fractional = messagesOf(
+      makeRecipe({
+        components: [
+          {
+            steps: [
+              {
+                actions: [
+                  {
+                    id: "stir",
+                    resources: [{ resource: "cook", units: 1.5 }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(zero).toContain("Units must be at least 1.");
+    expect(negative).toContain("Units must be at least 1.");
+    expect(fractional).toContain("Units must be a whole number.");
+  });
+
+  it("rejects an empty ingredients list", () => {
+    const messages = messagesOf({ ...makeRecipe(), ingredients: [] });
+
+    expect(messages).toContain("A recipe needs at least one ingredient.");
+  });
+
+  it("rejects an empty components list", () => {
+    const messages = messagesOf({ ...makeRecipe(), components: [] });
+
+    expect(messages).toContain("A recipe needs at least one component.");
+  });
+
+  it("rejects a component with no steps", () => {
+    const messages = messagesOf(
+      makeRecipe({ components: [{ steps: [] }] }),
+    );
+
+    expect(messages).toContain("A component needs at least one step.");
+  });
+
+  it("rejects a step with no actions", () => {
+    const messages = messagesOf(
+      makeRecipe({ components: [{ steps: [{ actions: [] }] }] }),
+    );
+
+    expect(messages).toContain("A step needs at least one action.");
+  });
+
+  it("rejects an empty recipe name", () => {
+    const messages = messagesOf({ ...makeRecipe(), name: "" });
+
+    expect(messages).toContain("Give the recipe a name.");
+  });
+
+  it("rejects an empty action name", () => {
+    const messages = messagesOf(
+      makeRecipe({
+        components: [
+          { steps: [{ actions: [{ id: "bake", name: "" }] }] },
+        ],
+      }),
+    );
+
+    expect(messages).toContain("Give the action a name.");
+  });
+
+  it("rejects an empty action instruction", () => {
+    const messages = messagesOf(
+      makeRecipe({
+        components: [
+          {
+            steps: [
+              { actions: [{ id: "bake", instruction: "" }] },
+            ],
+          },
+        ],
+      }),
+    );
+
+    expect(messages).toContain("Tell the cook what to do.");
+  });
+
   it("rejects a fractional duration", () => {
     const messages = messagesOf(
       makeRecipe({
@@ -371,5 +547,22 @@ describe("RecipeSchema", () => {
         message.includes("greater than zero"),
       ),
     ).toBe(true);
+  });
+});
+
+describe("the worked example in docs/RECIPE_FORMAT.md", () => {
+  it("parses with RecipeSchema", async () => {
+    const markdown = await readFile(
+      new URL("../../docs/RECIPE_FORMAT.md", import.meta.url),
+      "utf8",
+    );
+    const jsonBlock = /```json[ \t]*\r?\n([\s\S]*?)```/.exec(markdown);
+
+    expect(jsonBlock?.[1]).toBeDefined();
+
+    const example: unknown = JSON.parse(jsonBlock?.[1] ?? "");
+    const result = RecipeSchema.safeParse(example);
+
+    expect(result.success).toBe(true);
   });
 });

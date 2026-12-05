@@ -12,8 +12,10 @@ Use it for a new user-facing slice, a cross-layer change, a new domain behavior,
 | ------------------ | -------------------------------------------------- | --------------- |
 | Spec               | GitHub issue, `ready-for-agent`                    | `to-spec`       |
 | Tickets            | GitHub issues, native blockers, `ready-for-agent`  | `to-tickets`    |
-| Integration branch | Git branch from `staging`                          | `implement-spec` |
-| Pull request       | GitHub, closes the spec and tickets                | `implement-spec` |
+| Integration branch | Git branch from `staging`, pushed to GitHub          | `implement-spec` |
+| Pull request       | GitHub, from the integration branch, closes spec/tickets | `implement-spec` |
+
+Agents never merge pull requests or push directly to `main` or `staging`. The pull request is the review surface; a human merges it.
 
 The spec is not an ADR and not a glossary. ADRs record hard-to-reverse decisions; the glossary records vocabulary. Both are inputs to the spec.
 
@@ -47,13 +49,13 @@ Inputs: the spec issue.
 
 Inputs: the spec and the ticket graph.
 
-- Create an integration branch from `staging`.
+- Create an integration branch from `staging` and push it. Open a draft pull request against `staging` as soon as the branch has a commit; do not wait until the end. Do not merge the pull request.
 - For each frontier ticket, start a fresh implementer subagent in its own worktree and branch based on the integration branch.
 - The implementer calls the `tdd` skill, implements the ticket, merges the integration branch tip into its branch, and reports.
-- Merge completed work into the integration branch with a merger subagent.
+- Push the implementer's branch and open a pull request from it into the integration branch for review. Integrate it into the integration branch only after that review is approved; never merge the integration branch into `staging` yourself.
 - Recompute the frontier and start newly unblocked implementers.
 - After all tickets, call `code-review` on the integration branch and fix the findings in one fresh implementer.
-- Open or mark ready the pull request, close tickets the way the tracker closes work, and clean up worktrees.
+- Mark the pull request ready for review, clean up worktrees, and resolve tickets the way the tracker closes work. Closing a ticket that the pull request closes happens when the human merges, unless the tracker supports closing on PR creation.
 - Assign the pull request to `@Wesley-Nunes-Agents`. When it is ready for human review, apply the `ready-for-human` label and request review from `@Wesley-Nunes`.
 
 ## Failure modes this prevents

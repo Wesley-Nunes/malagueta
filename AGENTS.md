@@ -22,7 +22,7 @@ Significant features MUST follow the spec-driven workflow. The order is fixed:
 
 1. **`to-spec`** — synthesize the agreed problem into a spec and publish it as a GitHub issue with `ready-for-agent`.
 2. **`to-tickets`** — break the spec into vertical-slice tickets with native blocking edges, and get the breakdown approved before publishing.
-3. **`implement-spec`** — implement the ticket graph on an integration branch, one fresh context per ticket, then run `code-review` before marking the PR ready.
+3. **`implement-spec`** — implement the ticket graph on an integration branch, one fresh context per ticket, open a draft pull request, then run `code-review` before marking the PR ready.
 
 Rules:
 
@@ -36,6 +36,8 @@ Rules:
 See [`docs/agents/spec-workflow.md`](docs/agents/spec-workflow.md) for the detailed procedure.
 
 ### Pull Requests
+
+Agents deliver work through a pull request. Agents never merge a pull request and never push directly to `main` or `staging`; a human reviews and merges. Do not merge a ticket branch into the integration branch locally until its PR has been reviewed.
 
 When an agent opens a pull request:
 

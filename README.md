@@ -67,9 +67,12 @@ pnpm build
 ## Documentation
 
 - [Project Overview](docs/PROJECT.md)
+- [Domain Glossary](docs/GLOSSARY.md)
+- [Architecture Decisions](docs/adr/)
 - [Technology Stack](docs/TECH_STACK.md)
 - [Testing Strategy](docs/TESTING.md)
 - [Coding Standards](docs/CODING_STANDARDS.md)
+- [Spec-Driven Workflow](docs/agents/spec-workflow.md)
 
 ## <a name="license">License</a>
 

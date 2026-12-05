@@ -18,11 +18,30 @@ Before implementing changes, understand the relevant domain concepts and existin
 
 ### Spec-Driven Development
 
-AI agents MUST follow Matt Pocock's Spec-Driven Development Skills when planning and implementing significant features.
+Significant features MUST follow the spec-driven workflow. The order is fixed:
 
-- Use the skills available in the project environment.
-- Follow the workflow and instructions defined by those skills.
-- Do not bypass the specification process for significant features.
+1. **`to-spec`** — synthesize the agreed problem into a spec and publish it as a GitHub issue with `ready-for-agent`.
+2. **`to-tickets`** — break the spec into vertical-slice tickets with native blocking edges, and get the breakdown approved before publishing.
+3. **`implement-spec`** — implement the ticket graph on an integration branch, one fresh context per ticket, then run `code-review` before marking the PR ready.
+
+Rules:
+
+- No implementation before the spec exists.
+- No tickets before the spec exists; never reverse-engineer tickets from code.
+- Tickets are vertical slices, not layers. Each must be demoable or verifiable on its own.
+- Propose the testing seams in the spec and confirm them with the user before publishing it.
+- `docs/GLOSSARY.md` and `docs/adr/` are inputs to the spec, not substitutes for it.
+- A small fix that stays in one layer may skip the workflow. When in doubt, use it.
+
+See [`docs/agents/spec-workflow.md`](docs/agents/spec-workflow.md) for the detailed procedure.
+
+### Pull Requests
+
+When an agent opens a pull request:
+
+- Assign it to `@Wesley-Nunes-Agents`.
+- When it is ready for human review, apply the `ready-for-human` label and request review from `@Wesley-Nunes`.
+- Do not apply `ready-for-human` while checks are failing or the code review is outstanding.
 
 ## Documentation
 
@@ -50,4 +69,4 @@ Five canonical triage roles, using the default label strings. See `docs/agents/t
 
 ### Domain docs
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `docs/GLOSSARY.md` and one `docs/adr/` directory. See `docs/agents/domain.md`.

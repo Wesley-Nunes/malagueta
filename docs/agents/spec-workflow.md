@@ -1,0 +1,71 @@
+# Spec-Driven Workflow
+
+This is the required path for significant features. It exists because implementing before a spec produces horizontal PRs, reverse-engineered tickets, and granularity arguments after the code already exists.
+
+## When it applies
+
+Use it for a new user-facing slice, a cross-layer change, a new domain behavior, or anything whose design is not obvious. A small fix that stays in one layer may skip it. When in doubt, use it.
+
+## Artifacts
+
+| Artifact           | Where                                              | Produced by     |
+| ------------------ | -------------------------------------------------- | --------------- |
+| Spec               | GitHub issue, `ready-for-agent`                    | `to-spec`       |
+| Tickets            | GitHub issues, native blockers, `ready-for-agent`  | `to-tickets`    |
+| Integration branch | Git branch from `staging`                          | `implement-spec` |
+| Pull request       | GitHub, closes the spec and tickets                | `implement-spec` |
+
+The spec is not an ADR and not a glossary. ADRs record hard-to-reverse decisions; the glossary records vocabulary. Both are inputs to the spec.
+
+## 1. `to-spec`
+
+Inputs: the conversation, `docs/PROJECT.md`, `docs/GLOSSARY.md`, `docs/adr/`, and the codebase.
+
+- Explore the current state of the code. Use the glossary vocabulary and respect existing ADRs.
+- Sketch the testing seams at the highest possible point. Prefer existing seams; fewer is better. Confirm the seams with the user before writing.
+- Do not interview the user; synthesize what is already known.
+- Write the spec with: Problem Statement, Solution, User Stories (long, numbered), Implementation Decisions, Testing Decisions, Out of Scope, Further Notes.
+- Publish it as a GitHub issue with `ready-for-agent`.
+- Avoid file paths and code snippets that will go stale. Inline a snippet only when it encodes a decision more precisely than prose (state machine, schema, type shape) and note that it came from a prototype.
+
+## 2. `to-tickets`
+
+Inputs: the spec issue.
+
+- Read the spec and its comments.
+- Look for prefactoring that makes the change easy, and sequence it first.
+- Break the work into tracer-bullet vertical slices:
+  - each cuts through every layer needed for the behavior;
+  - each is demoable or verifiable on its own;
+  - each fits one fresh context window.
+- Give each ticket its native blocking edges. A ticket with no blockers can start immediately.
+- Wide refactors are the exception: expand, migrate in batches, contract.
+- Present the numbered breakdown with title, blocked by, and what it delivers. Ask whether the granularity and blocking edges are right. Iterate until approved.
+- Publish one issue per ticket in dependency order. Apply `ready-for-agent`. Do not close or modify the spec issue.
+
+## 3. `implement-spec`
+
+Inputs: the spec and the ticket graph.
+
+- Create an integration branch from `staging`.
+- For each frontier ticket, start a fresh implementer subagent in its own worktree and branch based on the integration branch.
+- The implementer calls the `tdd` skill, implements the ticket, merges the integration branch tip into its branch, and reports.
+- Merge completed work into the integration branch with a merger subagent.
+- Recompute the frontier and start newly unblocked implementers.
+- After all tickets, call `code-review` on the integration branch and fix the findings in one fresh implementer.
+- Open or mark ready the pull request, close tickets the way the tracker closes work, and clean up worktrees.
+- Assign the pull request to `@Wesley-Nunes-Agents`. When it is ready for human review, apply the `ready-for-human` label and request review from `@Wesley-Nunes`.
+
+## Failure modes this prevents
+
+- **Spec-less implementation:** code exists, then a spec is written to justify it. The spec comes first.
+- **Horizontal slices:** one change for schema, one for API, one for UI. Each ticket delivers end-to-end behavior.
+- **Reverse-engineered tickets:** tickets created from code rather than from the spec.
+- **Bundled PRs:** domain, docs, UI and design contracts in one change. Each ticket is a narrow vertical slice.
+- **Granularity arguments after the fact:** the spec and ticket review settle the slice size before implementation.
+
+## Related docs
+
+- [`docs/agents/issue-tracker.md`](issue-tracker.md)
+- [`docs/agents/triage-labels.md`](triage-labels.md)
+- [`docs/agents/domain.md`](domain.md)

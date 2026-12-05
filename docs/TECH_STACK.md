@@ -32,6 +32,6 @@
 
 ## Development Methodology
 
-Matt Pocock's Spec-Driven Development Skills guide AI-assisted planning and implementation of significant features.
+Matt Pocock's Spec-Driven Development Skills guide AI-assisted planning and implementation of significant features. The order is `to-spec` → `to-tickets` → `implement-spec`; see [`docs/agents/spec-workflow.md`](agents/spec-workflow.md).
 
 AI agents must use the skills available in the project environment when working on such features.

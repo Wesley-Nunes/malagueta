@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "slug": "oven-baked-fish-steaks",
+  "name": "Oven-Baked Fish Steaks",
+  "description": "TODO: describe the dish, its texture and what makes it worth cooking.",
+  "servings": 4,
+  "ingredients": [
+    { "name": "Fish steaks", "quantity": "4" },
+    { "name": "Olive oil", "quantity": "2 tbsp" },
+    { "name": "Lemon", "quantity": "1" },
+    { "name": "Salt", "quantity": "to taste" },
+    { "name": "Black pepper", "quantity": "to taste" }
+  ],
+  "components": [
+    {
+      "id": "fish",
+      "name": "Fish steaks",
+      "steps": [
+        {
+          "id": "preheat",
+          "name": "Preheat the oven",
+          "actions": [
+            {
+              "id": "preheat-oven",
+              "name": "Preheat the oven",
+              "instruction": "TODO: set the oven temperature and let it come to heat.",
+              "durationMin": 10,
+              "dependsOn": [],
+              "resources": [{ "resource": "oven", "units": 1 }]
+            }
+          ]
+        },
+        {
+          "id": "season",
+          "name": "Season the fish",
+          "actions": [
+            {
+              "id": "pat-dry",
+              "name": "Pat the steaks dry",
+              "instruction": "TODO: dry the fish so it browns instead of steaming.",
+              "durationMin": 2,
+              "dependsOn": [],
+              "resources": [{ "resource": "cook", "units": 1 }]
+            },
+            {
+              "id": "season-steaks",
+              "name": "Season the steaks",
+              "instruction": "TODO: season the fish on both sides.",
+              "durationMin": 3,
+              "dependsOn": ["pat-dry"],
+              "resources": [{ "resource": "cook", "units": 1 }]
+            }
+          ]
+        },
+        {
+          "id": "marinate",
+          "name": "Marinate the fish",
+          "actions": [
+            {
+              "id": "marinate-fish",
+              "name": "Marinate the fish",
+              "instruction": "TODO: put the seasoned steaks in a mixing bowl with the marinade and let them rest.",
+              "durationMin": 20,
+              "dependsOn": ["season-steaks"],
+              "resources": [{ "resource": "bowl", "units": 1 }]
+            }
+          ]
+        },
+        {
+          "id": "bake",
+          "name": "Bake the fish",
+          "actions": [
+            {
+              "id": "place-in-oven",
+              "name": "Place the fish in the oven",
+              "instruction": "TODO: arrange the steaks in the pan and put them in the oven.",
+              "durationMin": 1,
+              "dependsOn": ["preheat-oven", "marinate-fish"],
+              "resources": [
+                { "resource": "cook", "units": 1 },
+                { "resource": "oven", "units": 1 }
+              ]
+            },
+            {
+              "id": "bake-fish",
+              "name": "Bake the fish",
+              "instruction": "TODO: bake until the flesh flakes and the centre is just done.",
+              "durationMin": 15,
+              "dependsOn": ["place-in-oven"],
+              "resources": [{ "resource": "oven", "units": 1 }]
+            },
+            {
+              "id": "rest-fish",
+              "name": "Rest the fish",
+              "instruction": "TODO: rest the fish so the juices settle.",
+              "durationMin": 3,
+              "dependsOn": ["bake-fish"],
+              "resources": []
+            },
+            {
+              "id": "plate-and-serve",
+              "name": "Plate and serve",
+              "instruction": "TODO: finish with lemon and serve.",
+              "durationMin": 1,
+              "dependsOn": ["rest-fish"],
+              "resources": [{ "resource": "cook", "units": 1 }]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

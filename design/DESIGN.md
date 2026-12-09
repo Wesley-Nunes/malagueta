@@ -278,6 +278,7 @@ See [`pages/plan.md`](pages/plan.md).
 
 - File: `malagueta` — [open in Penpot](http://localhost:9001/#/workspace?file-id=a3bfd1cf-1c6d-8014-8009-0eca708cf2ad)
 - File id: `a3bfd1cf-1c6d-8014-8009-0eca708cf2ad`
+- Committed snapshot: [`malagueta.penpot`](malagueta.penpot) (Git LFS) — the full file for offline review and collaboration; Penpot remains the live source.
 - Pages:
   - `_components` — `a3bfd1cf-1c6d-8014-8009-0eca708cf2ae`
   - `Meal` — `88971f63-45d8-8020-8009-0ee3468c252a`

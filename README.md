@@ -37,14 +37,18 @@ Malagueta helps you combine recipes, adapt ingredient quantities, validate kitch
 
 - Node.js 26 LTS
 - pnpm 12
+- Git LFS
 
 ### Installation
 
-Install project dependencies:
+Install Git LFS so design assets are fetched, then install project dependencies:
 
 ```bash
+git lfs install
 pnpm install
 ```
+
+If you cloned before installing Git LFS, run `git lfs pull` first.
 
 ### Start Local Supabase
 

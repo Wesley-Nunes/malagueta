@@ -14,6 +14,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Before implementing changes, understand the relevant domain concepts and existing application architecture.
 
+## Design
+
+Interface design is governed by [`design/AGENTS.md`](design/AGENTS.md); read it before any design or UI task. The approved visual contract is [`design/DESIGN.md`](design/DESIGN.md), and page specs and exports live under [`design/pages/`](design/pages/). Do not make visual decisions outside that contract.
+
 ## Development Workflow
 
 ### Spec-Driven Development
@@ -37,7 +41,7 @@ See [`docs/agents/spec-workflow.md`](docs/agents/spec-workflow.md) for the detai
 
 ### Pull Requests
 
-Agents deliver work through a pull request. Agents never merge a pull request and never push directly to `main` or `staging`; a human reviews and merges. Do not merge a ticket branch into the integration branch locally until its PR has been reviewed.
+Agents deliver work through a pull request against `staging` — never against `main`. Agents never merge a pull request and never push directly to `main` or `staging`; a human reviews and merges. Only a human promotes `staging` to `main`. Do not merge a ticket branch into the integration branch locally until its PR has been reviewed.
 
 When an agent opens a pull request:
 

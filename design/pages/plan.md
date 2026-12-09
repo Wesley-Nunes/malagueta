@@ -375,16 +375,16 @@ Reset returns the plan to Before start and clears action completion. It never ch
 
 ## Exports
 
-- `plan-mobile-before-start.svg` / `.png`
-- `plan-mobile-in-progress.svg` / `.png`
-- `plan-mobile-behind-schedule.svg` / `.png`
-- `plan-mobile-complete.svg` / `.png`
-- `plan-mobile-infeasible.svg` / `.png`
-- `plan-tablet-before-start.svg` / `.png`
-- `plan-tablet-in-progress.svg` / `.png`
-- `plan-tablet-infeasible.svg` / `.png`
-- `plan-desktop-in-progress.svg` / `.png`
-- `plan-desktop-behind-schedule.svg` / `.png`
-- `plan-desktop-complete.svg` / `.png`
+- `plan-mobile-before-start.png`
+- `plan-mobile-in-progress.png`
+- `plan-mobile-behind-schedule.png`
+- `plan-mobile-complete.png`
+- `plan-mobile-infeasible.png`
+- `plan-tablet-before-start.png`
+- `plan-tablet-in-progress.png`
+- `plan-tablet-infeasible.png`
+- `plan-desktop-in-progress.png`
+- `plan-desktop-behind-schedule.png`
+- `plan-desktop-complete.png`
 
 All files are in [`exports/`](exports/).

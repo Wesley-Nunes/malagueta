@@ -246,11 +246,11 @@ While recipes or the meal are loading, keep the page shell and the serve-time fi
 
 ## Exports
 
-- `meal-mobile-default.svg` / `.png`
-- `meal-mobile-no-image.svg` / `.png`
-- `meal-mobile-invalid-time.svg` / `.png`
-- `meal-mobile-recipe-error.svg` / `.png`
-- `meal-tablet-default.svg` / `.png`
-- `meal-desktop-default.svg` / `.png`
+- `meal-mobile-default.png`
+- `meal-mobile-no-image.png`
+- `meal-mobile-invalid-time.png`
+- `meal-mobile-recipe-error.png`
+- `meal-tablet-default.png`
+- `meal-desktop-default.png`
 
 All files are in [`exports/`](exports/).

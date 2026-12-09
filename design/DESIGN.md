@@ -291,7 +291,7 @@ Restore points in the file history:
 
 ## Exports
 
-All 17 frames are exported as SVG and 2× PNG in [`pages/exports/`](pages/exports/). The SVG is the vector reference; the PNG is for review and handoff previews.
+All 17 frames are exported as 2× PNG in [`pages/exports/`](pages/exports/). Penpot remains the executable source; the PNGs are the review and handoff reference.
 
 | Page | State | Mobile | Tablet | Desktop |
 | --- | --- | --- | --- | --- |
@@ -305,7 +305,7 @@ All 17 frames are exported as SVG and 2× PNG in [`pages/exports/`](pages/export
 | Plan | Complete | `plan-mobile-complete` | — | `plan-desktop-complete` |
 | Plan | Infeasible | `plan-mobile-infeasible` | `plan-tablet-infeasible` | — |
 
-Each name exists with `.svg` and `.png` extensions. PNGs are rasterized from the SVGs with headless Chrome at `--force-device-scale-factor=2`. The SVGs embed the `@font-face` rules served through Penpot's Google Fonts mirror (Solway, Montserrat, Inter, pointing at `fonts.gstatic.com`), so opening an SVG needs network access for exact type; the 2× PNG is the review and handoff reference.
+Each name exists with a `.png` extension. PNGs are rendered from Penpot's SVG output with headless Chrome at `--force-device-scale-factor=2`, with Inter, Montserrat, and Solway loaded from Penpot's Google Fonts mirror. Re-export the frame from Penpot when exact geometry is needed; the page specs carry the numbers.
 
 ## Governance
 

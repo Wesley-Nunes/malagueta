@@ -6,24 +6,65 @@ import { getRecipe } from "./recipes";
 import { findAction, makeRecipe } from "../test/fixtures/recipe";
 
 describe("getRecipe", () => {
-  it("loads and validates the demo recipe skeleton by slug", async () => {
-    const recipe = await getRecipe("oven-baked-fish-steaks");
+  it("loads and validates the shipped recipe by slug", async () => {
+    const recipe = await getRecipe("oven-baked-fish-steaks-with-vegetables");
 
-    expect(recipe.name).toBe("Oven-Baked Fish Steaks");
+    expect(recipe.name).toBe("Oven-Baked Fish Steaks with Vegetables");
     expect(recipe.servings).toBe(4);
     expect(recipe.schemaVersion).toBe(2);
     expect(recipe.measurementSystem).toBe("metric");
-    expect(recipe.components).toHaveLength(1);
+    expect(recipe.components).toHaveLength(3);
 
     expect(recipe.ingredients).toEqual([
       { name: "Fish steaks", quantity: 800, measurement: "g", optional: false },
-      { name: "Olive oil", quantity: 30, measurement: "ml", optional: false },
-      { name: "Lemon", quantity: 1, measurement: "piece", optional: false },
-      { name: "Salt", measurement: "to-taste", optional: true },
-      { name: "Black pepper", measurement: "to-taste", optional: true },
+      { name: "Lemon pepper", measurement: "to-taste", optional: false },
+      { name: "Salt", measurement: "to-taste", optional: false },
+      { name: "Olive oil", measurement: "to-taste", optional: false },
+      {
+        name: "Red onion, thinly sliced",
+        quantity: 1,
+        measurement: "piece",
+        optional: false,
+      },
+      {
+        name: "White onion, thinly sliced",
+        quantity: 1,
+        measurement: "piece",
+        optional: false,
+      },
+      {
+        name: "Red or yellow bell pepper, cut into strips",
+        quantity: 1,
+        measurement: "piece",
+        optional: false,
+      },
+      {
+        name: "Sweet pepper, cut into strips",
+        quantity: 1,
+        measurement: "piece",
+        optional: false,
+      },
+      {
+        name: "Garlic cloves, thinly sliced",
+        quantity: 2,
+        measurement: "clove",
+        optional: false,
+      },
+      {
+        name: "Cherry tomatoes, halved",
+        quantity: 200,
+        measurement: "g",
+        optional: false,
+      },
+      {
+        name: "Fresh herbs (oregano, thyme, or rosemary)",
+        measurement: "to-taste",
+        optional: true,
+      },
     ]);
 
-    expect(findAction(recipe, "marinate-fish")?.resources).toEqual([
+    expect(findAction(recipe, "arrange-vegetables")?.resources).toEqual([
+      { resource: "cook", units: 1 },
       { resource: "bowl", units: 1 },
     ]);
   });

@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 2,
+  "measurementSystem": "metric",
+  "slug": "oven-baked-fish-steaks-with-vegetables",
+  "name": "Oven-Baked Fish Steaks with Vegetables",
+  "description": "Fish steaks baked over seasoned onions, peppers, garlic, and cherry tomatoes, with lemon pepper, olive oil, and optional herbs.",
+  "servings": 4,
+  "ingredients": [
+    {
+      "name": "Fish steaks",
+      "quantity": 800,
+      "measurement": "g",
+      "optional": false
+    },
+    {
+      "name": "Lemon pepper",
+      "measurement": "to-taste",
+      "optional": false
+    },
+    {
+      "name": "Salt",
+      "measurement": "to-taste",
+      "optional": false
+    },
+    {
+      "name": "Olive oil",
+      "measurement": "to-taste",
+      "optional": false
+    },
+    {
+      "name": "Red onion, thinly sliced",
+      "quantity": 1,
+      "measurement": "piece",
+      "optional": false
+    },
+    {
+      "name": "White onion, thinly sliced",
+      "quantity": 1,
+      "measurement": "piece",
+      "optional": false
+    },
+    {
+      "name": "Red or yellow bell pepper, cut into strips",
+      "quantity": 1,
+      "measurement": "piece",
+      "optional": false
+    },
+    {
+      "name": "Sweet pepper, cut into strips",
+      "quantity": 1,
+      "measurement": "piece",
+      "optional": false
+    },
+    {
+      "name": "Garlic cloves, thinly sliced",
+      "quantity": 2,
+      "measurement": "clove",
+      "optional": false
+    },
+    {
+      "name": "Cherry tomatoes, halved",
+      "quantity": 200,
+      "measurement": "g",
+      "optional": false
+    },
+    {
+      "name": "Fresh herbs (oregano, thyme, or rosemary)",
+      "measurement": "to-taste",
+      "optional": true
+    }
+  ],
+  "components": [
+    {
+      "id": "fish",
+      "name": "Fish",
+      "steps": [
+        {
+          "id": "season-fish",
+          "name": "Prepare and Season the Fish",
+          "actions": [
+            {
+              "id": "pat-fish-dry",
+              "name": "Pat the fish dry",
+              "instruction": "Pat the fish steaks lightly dry using paper towels.",
+              "durationMin": 1,
+              "durationKind": "estimate",
+              "doneWhen": "The surface of the fish steaks is lightly dry.",
+              "dependsOn": [],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                }
+              ]
+            },
+            {
+              "id": "season-fish",
+              "name": "Season the fish",
+              "instruction": "Season both sides of the fish steaks with lemon pepper and salt, then drizzle with a little olive oil.",
+              "durationMin": 2,
+              "durationKind": "estimate",
+              "doneWhen": "Both sides are seasoned and lightly coated with olive oil.",
+              "dependsOn": ["pat-fish-dry"],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                }
+              ]
+            },
+            {
+              "id": "marinate-fish",
+              "name": "Marinate the fish",
+              "instruction": "Cover the fish and let it marinate in the refrigerator.",
+              "durationMin": 15,
+              "durationKind": "fixed",
+              "dependsOn": ["season-fish"],
+              "resources": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vegetables",
+      "name": "Vegetables",
+      "steps": [
+        {
+          "id": "prepare-vegetables",
+          "name": "Prepare the Vegetables",
+          "actions": [
+            {
+              "id": "arrange-vegetables",
+              "name": "Arrange the vegetables",
+              "instruction": "Arrange the sliced red onion, white onion, bell pepper, sweet pepper, garlic, and cherry tomatoes in a baking dish.",
+              "durationMin": 5,
+              "durationKind": "estimate",
+              "doneWhen": "All vegetables are distributed throughout the baking dish.",
+              "dependsOn": [],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                },
+                {
+                  "resource": "bowl",
+                  "units": 1
+                }
+              ]
+            },
+            {
+              "id": "season-vegetables",
+              "name": "Season the vegetables",
+              "instruction": "Season the vegetables with salt, olive oil, and herbs of your choice, if desired. Toss gently to distribute the seasonings evenly.",
+              "durationMin": 3,
+              "durationKind": "estimate",
+              "doneWhen": "The vegetables are evenly coated with the seasonings.",
+              "dependsOn": ["arrange-vegetables"],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                },
+                {
+                  "resource": "bowl",
+                  "units": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "baking",
+      "name": "Baking",
+      "steps": [
+        {
+          "id": "preheat-oven",
+          "name": "Preheat the Oven",
+          "actions": [
+            {
+              "id": "preheat",
+              "name": "Preheat the oven",
+              "instruction": "Preheat the oven to 200 °C.",
+              "durationMin": 20,
+              "durationKind": "fixed",
+              "dependsOn": [],
+              "resources": [
+                {
+                  "resource": "oven",
+                  "units": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "assemble-dish",
+          "name": "Assemble the Dish",
+          "actions": [
+            {
+              "id": "place-fish",
+              "name": "Arrange the fish over the vegetables",
+              "instruction": "Arrange the marinated fish steaks over the seasoned vegetables, spacing them evenly throughout the baking dish.",
+              "durationMin": 2,
+              "durationKind": "estimate",
+              "doneWhen": "All fish steaks are evenly distributed over the vegetables.",
+              "dependsOn": ["marinate-fish", "season-vegetables"],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                }
+              ]
+            },
+            {
+              "id": "finish-assembly",
+              "name": "Finish assembling the dish",
+              "instruction": "Drizzle with a little more olive oil and add a few sprigs of thyme or rosemary, if desired. Cover the baking dish with aluminum foil.",
+              "durationMin": 2,
+              "durationKind": "estimate",
+              "doneWhen": "The dish is covered with aluminum foil and ready for baking.",
+              "dependsOn": ["place-fish"],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bake-fish",
+          "name": "Bake the Fish",
+          "actions": [
+            {
+              "id": "bake-covered",
+              "name": "Bake covered",
+              "instruction": "Place the covered baking dish in the preheated oven and bake at 200 °C.",
+              "durationMin": 20,
+              "durationKind": "estimate",
+              "doneWhen": "The initial baking period is complete and the fish is ready to be checked for doneness.",
+              "dependsOn": ["preheat", "finish-assembly"],
+              "resources": [
+                {
+                  "resource": "oven",
+                  "units": 1
+                }
+              ]
+            },
+            {
+              "id": "check-fish",
+              "name": "Check the fish",
+              "instruction": "Remove the aluminum foil and check the fish for doneness.",
+              "durationMin": 1,
+              "durationKind": "estimate",
+              "doneWhen": "The fish has been checked for opacity, flaking, and internal temperature.",
+              "dependsOn": ["bake-covered"],
+              "resources": [
+                {
+                  "resource": "cook",
+                  "units": 1
+                }
+              ]
+            },
+            {
+              "id": "finish-baking",
+              "name": "Finish baking if necessary",
+              "instruction": "If the fish is not fully cooked, continue baking uncovered until done.",
+              "durationMin": 10,
+              "durationKind": "estimate",
+              "doneWhen": "The fish is opaque, flakes easily with a fork, and reaches an internal temperature of 63 °C at its thickest part.",
+              "dependsOn": ["check-fish"],
+              "resources": [
+                {
+                  "resource": "oven",
+                  "units": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

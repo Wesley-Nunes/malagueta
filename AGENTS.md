@@ -41,7 +41,7 @@ See [`docs/agents/spec-workflow.md`](docs/agents/spec-workflow.md) for the detai
 
 ### Pull Requests
 
-Agents deliver work through a pull request. Agents never merge a pull request and never push directly to `main` or `staging`; a human reviews and merges. Do not merge a ticket branch into the integration branch locally until its PR has been reviewed.
+Agents deliver work through a pull request against `staging` — never against `main`. Agents never merge a pull request and never push directly to `main` or `staging`; a human reviews and merges. Only a human promotes `staging` to `main`. Do not merge a ticket branch into the integration branch locally until its PR has been reviewed.
 
 When an agent opens a pull request:
 

@@ -8,6 +8,18 @@ Malagueta turns recipes into an executable cooking plan for a meal.
 A set of cooking instructions for one dish, written for a fixed number of portions.
 _Avoid_: Dish, formula
 
+**Measurement System**:
+The metric or imperial system a recipe declares for its ingredients.
+_Avoid_: Unit system, measure
+
+**Measurement Unit**:
+The unit attached to an ingredient's numeric quantity, or the shared `to-taste` marker.
+_Avoid_: Measure, amount
+
+**Optional Ingredient**:
+An ingredient the cook may omit without replacing it.
+_Avoid_: Extra, add-on
+
 **Meal**:
 A collection of recipes prepared and served together.
 _Avoid_: Menu, dinner
@@ -23,6 +35,10 @@ _Avoid_: Phase, stage
 **Action**:
 An atomic timed unit of work that a plan places, such as "place the fish in the oven".
 _Avoid_: Task, substep
+
+**Estimated Duration**:
+A planned duration whose real endpoint is the action's completion criterion, not the clock.
+_Avoid_: Approximate time, soft deadline
 
 **Resource**:
 Something that performs or hosts actions, such as the cook, an oven, a burner, or a mixing bowl.

@@ -1,15 +1,16 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "measurementSystem": "metric",
   "slug": "oven-baked-fish-steaks",
   "name": "Oven-Baked Fish Steaks",
   "description": "TODO: describe the dish, its texture and what makes it worth cooking.",
   "servings": 4,
   "ingredients": [
-    { "name": "Fish steaks", "quantity": "4" },
-    { "name": "Olive oil", "quantity": "2 tbsp" },
-    { "name": "Lemon", "quantity": "1" },
-    { "name": "Salt", "quantity": "to taste" },
-    { "name": "Black pepper", "quantity": "to taste" }
+    { "name": "Fish steaks", "quantity": 800, "measurement": "g", "optional": false },
+    { "name": "Olive oil", "quantity": 30, "measurement": "ml", "optional": false },
+    { "name": "Lemon", "quantity": 1, "measurement": "piece", "optional": false },
+    { "name": "Salt", "measurement": "to-taste", "optional": true },
+    { "name": "Black pepper", "measurement": "to-taste", "optional": true }
   ],
   "components": [
     {

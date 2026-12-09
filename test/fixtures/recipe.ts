@@ -1,10 +1,12 @@
-import type { Action, Recipe } from "../../domain/recipe/schema";
+import type { Action, DurationKind, Recipe } from "../../domain/recipe/schema";
 
 export type ActionInput = {
   id: string;
   name?: string;
   instruction?: string;
   durationMin?: number;
+  durationKind?: DurationKind;
+  doneWhen?: string;
   dependsOn?: string[];
   resources?: Array<{ resource: string; units: number }>;
   [extra: string]: unknown;
@@ -23,6 +25,8 @@ export type ComponentInput = {
 
 export type RecipeInput = {
   slug?: string;
+  measurementSystem?: "metric" | "imperial";
+  ingredients?: unknown[];
   components?: ComponentInput[];
 };
 
@@ -32,6 +36,7 @@ export function makeAction(input: ActionInput) {
     name = `Action ${id}`,
     instruction = `Do ${id}.`,
     durationMin = 5,
+    durationKind = "fixed",
     dependsOn = [],
     resources = [],
     ...rest
@@ -43,6 +48,7 @@ export function makeAction(input: ActionInput) {
     name,
     instruction,
     durationMin,
+    durationKind,
     dependsOn,
     resources,
   };
@@ -69,12 +75,15 @@ export function makeComponent(input: ComponentInput = {}) {
 
 export function makeRecipe(input: RecipeInput = {}) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    measurementSystem: input.measurementSystem ?? "metric",
     slug: input.slug ?? "test-recipe",
     name: "Test recipe",
     description: "A recipe used by the tests.",
     servings: 2,
-    ingredients: [{ name: "Ingredient", quantity: "1" }],
+    ingredients: input.ingredients ?? [
+      { name: "Ingredient", quantity: 1, measurement: "g", optional: false },
+    ],
     components: (input.components ?? [{}]).map(makeComponent),
   };
 }

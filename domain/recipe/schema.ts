@@ -44,6 +44,58 @@ export const RESOURCE_CAPACITY: Record<ResourceId, number> = {
   bowl: 1,
 };
 
+export const MEASUREMENT_SYSTEMS = ["metric", "imperial"] as const;
+
+export const METRIC_UNITS = ["mg", "g", "kg", "ml", "l"] as const;
+
+export const IMPERIAL_UNITS = [
+  "oz",
+  "lb",
+  "tsp",
+  "tbsp",
+  "cup",
+  "fl-oz",
+] as const;
+
+export const SHARED_COUNT_UNITS = [
+  "piece",
+  "clove",
+  "slice",
+  "sprig",
+  "bunch",
+  "handful",
+  "pinch",
+  "to-taste",
+] as const;
+
+export const MEASUREMENT_UNITS = [
+  ...METRIC_UNITS,
+  ...IMPERIAL_UNITS,
+  ...SHARED_COUNT_UNITS,
+] as const;
+
+const METRIC_UNIT_SET: ReadonlySet<string> = new Set(METRIC_UNITS);
+const IMPERIAL_UNIT_SET: ReadonlySet<string> = new Set(IMPERIAL_UNITS);
+const SHARED_COUNT_UNIT_SET: ReadonlySet<string> = new Set(SHARED_COUNT_UNITS);
+
+const UNITS_BY_SYSTEM: Record<MeasurementSystem, ReadonlySet<string>> = {
+  metric: METRIC_UNIT_SET,
+  imperial: IMPERIAL_UNIT_SET,
+};
+
+export const MeasurementSystemSchema = z.enum(MEASUREMENT_SYSTEMS, {
+  error: 'measurementSystem must be "metric" or "imperial".',
+});
+
+export const MeasurementUnitSchema = z.enum(MEASUREMENT_UNITS, {
+  error:
+    "An ingredient measurement must be a unit from the recipe's measurement system or a shared count unit.",
+});
+
+export const DurationKindSchema = z.enum(["fixed", "estimate"], {
+  error: 'durationKind must be "fixed" or "estimate".',
+});
+
 export const IdSchema = identifierSchema("An id is required.", "bake-fish");
 
 export const RecipeSlugSchema = identifierSchema(
@@ -70,10 +122,33 @@ export const ActionSchema = z
       .number()
       .int("A duration must be a whole number of minutes.")
       .positive("A duration must be greater than zero."),
+    durationKind: DurationKindSchema.default("fixed"),
+    doneWhen: z.string().optional(),
     dependsOn: z.array(IdSchema).default([]),
     resources: z.array(ResourceDemandSchema).default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((action, ctx) => {
+    if (action.durationKind === "estimate") {
+      if (action.doneWhen === undefined || action.doneWhen.trim() === "") {
+        ctx.addIssue({
+          code: "custom",
+          message: `Action "${action.id}" is an estimate and needs a non-empty doneWhen.`,
+          path: ["doneWhen"],
+        });
+      }
+
+      return;
+    }
+
+    if (action.doneWhen !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Action "${action.id}" is fixed and must not declare doneWhen.`,
+        path: ["doneWhen"],
+      });
+    }
+  });
 
 export const StepSchema = z
   .object({
@@ -96,13 +171,56 @@ export const ComponentSchema = z
 export const IngredientSchema = z
   .object({
     name: z.string().min(1, "An ingredient needs a name."),
-    quantity: z.string().min(1, "An ingredient needs a quantity."),
+    quantity: z
+      .number({
+        error: "An ingredient quantity must be a positive finite number.",
+      })
+      .positive("An ingredient quantity must be greater than zero.")
+      .optional(),
+    measurement: MeasurementUnitSchema,
+    optional: z.boolean().default(false),
   })
-  .strict();
+  .strict()
+  .superRefine((ingredient, ctx) => {
+    if (ingredient.measurement === "to-taste") {
+      if (ingredient.quantity !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: 'An ingredient measured in "to-taste" must omit quantity.',
+          path: ["quantity"],
+        });
+      }
+
+      return;
+    }
+
+    if (ingredient.quantity === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          'An ingredient needs a quantity unless the measurement is "to-taste".',
+        path: ["quantity"],
+      });
+
+      return;
+    }
+
+    if (
+      SHARED_COUNT_UNIT_SET.has(ingredient.measurement) &&
+      !Number.isInteger(ingredient.quantity)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: `An ingredient measured in "${ingredient.measurement}" needs a whole-number quantity.`,
+        path: ["quantity"],
+      });
+    }
+  });
 
 export const RecipeSchema = z
   .object({
-    schemaVersion: z.literal(1, "schemaVersion must be 1."),
+    schemaVersion: z.literal(2, "schemaVersion must be 2."),
+    measurementSystem: MeasurementSystemSchema,
     slug: RecipeSlugSchema,
     name: z.string().min(1, "Give the recipe a name."),
     description: z.string().min(1, "Give the recipe a description."),
@@ -119,6 +237,22 @@ export const RecipeSchema = z
   })
   .strict()
   .superRefine((recipe, ctx) => {
+    recipe.ingredients.forEach((ingredient, ingredientIndex) => {
+      const otherSystem =
+        recipe.measurementSystem === "metric" ? "imperial" : "metric";
+
+      if (UNITS_BY_SYSTEM[otherSystem].has(ingredient.measurement)) {
+        const recipeSystem =
+          recipe.measurementSystem === "imperial" ? "an imperial" : "a metric";
+
+        ctx.addIssue({
+          code: "custom",
+          message: `Ingredient "${ingredient.name}" uses the ${otherSystem} unit "${ingredient.measurement}" in ${recipeSystem} recipe. Use ${recipeSystem} unit or a shared count unit.`,
+          path: ["ingredients", ingredientIndex, "measurement"],
+        });
+      }
+    });
+
     const componentIds = new Set<string>();
     const stepIds = new Set<string>();
     const actionsById = new Map<
@@ -265,6 +399,9 @@ export const RecipeSchema = z
 
 export type ResourceId = z.infer<typeof ResourceIdSchema>;
 export type ResourceDemand = z.infer<typeof ResourceDemandSchema>;
+export type MeasurementSystem = z.infer<typeof MeasurementSystemSchema>;
+export type MeasurementUnit = z.infer<typeof MeasurementUnitSchema>;
+export type DurationKind = z.infer<typeof DurationKindSchema>;
 export type Action = z.infer<typeof ActionSchema>;
 export type Step = z.infer<typeof StepSchema>;
 export type Component = z.infer<typeof ComponentSchema>;

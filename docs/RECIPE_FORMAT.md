@@ -44,25 +44,50 @@ actions and their dependencies, not from the order of the JSON.
 
 ### Recipe
 
-| Field           | Type              | Rules                                                       |
-| --------------- | ----------------- | ----------------------------------------------------------- |
-| `schemaVersion` | number            | Must be `1`.                                                |
-| `slug`          | string            | Lowercase letters, digits and single hyphens; matches file. |
-| `name`          | string            | Non-empty.                                                  |
-| `description`   | string            | Non-empty.                                                  |
-| `servings`      | integer           | Greater than zero.                                          |
-| `ingredients`   | array             | At least one ingredient.                                    |
-| `components`    | array             | At least one component.                                     |
+| Field               | Type   | Rules                                                                    |
+| ------------------- | ------ | ------------------------------------------------------------------------ |
+| `schemaVersion`     | number | Must be `2`. Version 1 files are rejected.                               |
+| `measurementSystem` | string | Required. `"metric"` or `"imperial"`; there is no default.                |
+| `slug`              | string | Lowercase letters, digits and single hyphens; matches file.              |
+| `name`              | string | Non-empty.                                                               |
+| `description`       | string | Non-empty.                                                               |
+| `servings`          | integer | Greater than zero.                                                       |
+| `ingredients`       | array  | At least one ingredient.                                                 |
+| `components`        | array  | At least one component.                                                  |
 
 ### Ingredient
 
-| Field      | Type   | Rules                                                        |
-| ---------- | ------ | ------------------------------------------------------------ |
-| `name`     | string | Non-empty.                                                   |
-| `quantity` | string | Non-empty and display-only; quantities are not scaled in 0.1.0. |
+| Field         | Type    | Rules                                                                       |
+| ------------- | ------- | --------------------------------------------------------------------------- |
+| `name`        | string  | Non-empty.                                                                  |
+| `quantity`    | number  | Positive and finite. Omitted for `to-taste`; whole for shared count units.   |
+| `measurement` | string  | A unit from the recipe's measurement system, or a shared count unit.        |
+| `optional`    | boolean | Defaults to `false`.                                                        |
 
-Write the quantity as the cook should read it: `"4"`, `"200 g"`,
-`"2 tbsp"` or `"to taste"`.
+Quantities are display-only; they are not scaled or converted in 0.1.0.
+
+### Units
+
+An ingredient's unit must belong to the recipe's `measurementSystem`, or be a
+shared count unit:
+
+| System     | Units                                    |
+| ---------- | ---------------------------------------- |
+| `metric`   | `mg`, `g`, `kg`, `ml`, `l`               |
+| `imperial` | `oz`, `lb`, `tsp`, `tbsp`, `cup`, `fl-oz` |
+| shared     | `piece`, `clove`, `slice`, `sprig`, `bunch`, `handful`, `pinch`, `to-taste` |
+
+A metric recipe cannot use `tbsp`; an imperial recipe cannot use `g`. Shared
+count units are valid in both systems.
+
+- Mass and volume units may have decimal quantities, such as `1.5` kg or `2.25` ml.
+- Shared count units require a positive whole number, such as `2` cloves or
+  `1` lemon.
+- `to-taste` is the only measurement that omits `quantity`. No other
+  measurement may omit it, and `to-taste` may not declare one.
+
+Write the quantity as a number and the unit separately: `{ "name": "Fish
+steaks", "quantity": 800, "measurement": "g" }`, not `"800 g"`.
 
 ### Component
 
@@ -82,17 +107,31 @@ Write the quantity as the cook should read it: `"4"`, `"200 g"`,
 
 ### Action
 
-| Field         | Type             | Rules                                                                 |
-| ------------- | ---------------- | --------------------------------------------------------------------- |
-| `id`          | string           | Unique among action ids; this is the reference used by dependencies.  |
-| `name`        | string           | Short label for the timeline and the now panel.                       |
-| `instruction` | string           | What the cook does.                                                   |
-| `durationMin` | integer          | Greater than zero; fractional minutes are rejected.                   |
-| `dependsOn`   | array of strings | Action ids that must finish first. Defaults to `[]`.                  |
-| `resources`   | array of demands | Resources occupied while the action runs. Defaults to `[]`.           |
+| Field          | Type             | Rules                                                                 |
+| -------------- | ---------------- | --------------------------------------------------------------------- |
+| `id`           | string           | Unique among action ids; this is the reference used by dependencies.  |
+| `name`         | string           | Short label for the timeline and the now panel.                       |
+| `instruction`  | string           | What the cook does.                                                   |
+| `durationMin`  | integer          | Greater than zero; fractional minutes are rejected.                   |
+| `durationKind` | string           | `"fixed"` or `"estimate"`. Defaults to `"fixed"`.                      |
+| `doneWhen`     | string           | The completion criterion. Only for `"estimate"`; must be non-empty.   |
+| `dependsOn`    | array of strings | Action ids that must finish first. Defaults to `[]`.                  |
+| `resources`    | array of demands | Resources occupied while the action runs. Defaults to `[]`.           |
 
 A resource demand is `{ "resource": "cook" | "oven" | "burner" | "bowl",
 "units": integer }`. Units are whole numbers and at least `1`.
+
+An action's `durationKind` decides how the cook should read `durationMin`:
+
+- `"fixed"` uses the duration as a hard duration. A fixed action must not have
+  `doneWhen`.
+- `"estimate"` uses the duration as a planning estimate. It requires a
+  non-empty `doneWhen` criterion, because the real endpoint is the food, not the
+  clock: `{ "durationMin": 15, "durationKind": "estimate", "doneWhen": "the
+  flesh flakes and the centre is just done" }`.
+
+Both kinds still declare a `durationMin`; open-ended durations without a
+planning estimate are not part of version 2.
 
 Only the fields listed above are allowed at each level. A misspelled field or a
 field placed on the wrong level (such as `durationMin` on a step) is rejected
@@ -108,6 +147,14 @@ the oven.
 Ingredients are display-only in 0.1.0. The card lists them so the cook can
 gather everything before starting; quantities are not recalculated when the
 servings change. A recipe is written for the `servings` it declares.
+
+An ingredient with `"optional": true` may be omitted by the cook; it is
+represented and displayed like any other ingredient but is never a mandatory
+requirement. An ingredient with `"measurement": "to-taste"` carries no amount.
+
+The recipe's `measurementSystem` is declared once, at the top level. A recipe
+never mixes metric and imperial units, so a reader always knows how to interpret
+the numbers.
 
 ## Dependencies
 
@@ -165,14 +212,23 @@ The loader rejects a recipe when:
 
 - the file is missing, is not valid JSON, or its `slug` field does not match
   the file name;
-- `schemaVersion` is not `1`;
+- `schemaVersion` is not `2`;
+- `measurementSystem` is missing or is neither `"metric"` nor `"imperial"`;
 - a slug, component id, step id or action id is malformed;
 - a field is unknown or belongs on another level, so a typo cannot be dropped
   silently;
 - component ids, step ids or action ids are duplicated;
 - a component has no steps, a step has no actions, or a recipe has no
   components or ingredients;
+- an ingredient quantity is not a positive finite number, or a shared count
+  unit does not use a whole number;
+- `to-taste` declares a quantity, or another measurement omits one;
+- an ingredient uses a unit from the other measurement system, or an unknown
+  measurement;
 - a duration is not a positive whole number of minutes;
+- `durationKind` is not `"fixed"` or `"estimate"`;
+- a fixed action declares `doneWhen`, or an estimate has no non-empty
+  `doneWhen`;
 - an action demands the same resource twice;
 - a demand exceeds the kitchen capacity for that resource;
 - a dependency is unknown, self-referential, or part of a cycle.
@@ -186,18 +242,19 @@ not loaded by the application.
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "measurementSystem": "metric",
   "slug": "garlic-butter-mushrooms-on-toast",
   "name": "Garlic Butter Mushrooms on Toast",
   "description": "A small dish used only to show the recipe format.",
   "servings": 2,
   "ingredients": [
-    { "name": "Mushrooms", "quantity": "300 g" },
-    { "name": "Butter", "quantity": "50 g" },
-    { "name": "Garlic", "quantity": "2 cloves" },
-    { "name": "Parsley", "quantity": "1 handful" },
-    { "name": "Sourdough", "quantity": "2 thick slices" },
-    { "name": "Salt", "quantity": "to taste" }
+    { "name": "Mushrooms", "quantity": 300, "measurement": "g", "optional": false },
+    { "name": "Butter", "quantity": 50, "measurement": "g", "optional": false },
+    { "name": "Garlic", "quantity": 2, "measurement": "clove", "optional": false },
+    { "name": "Parsley", "quantity": 1, "measurement": "handful", "optional": false },
+    { "name": "Sourdough", "quantity": 2, "measurement": "slice", "optional": false },
+    { "name": "Salt", "measurement": "to-taste", "optional": true }
   ],
   "components": [
     {
@@ -238,6 +295,8 @@ not loaded by the application.
               "name": "Sauté the mushrooms",
               "instruction": "Add the mushrooms and cook until golden and tender.",
               "durationMin": 7,
+              "durationKind": "estimate",
+              "doneWhen": "the mushrooms are golden and tender",
               "dependsOn": ["melt-butter"],
               "resources": [{ "resource": "burner", "units": 1 }]
             },
@@ -308,6 +367,7 @@ not loaded by the application.
 }
 ```
 
-The example shows the four levels, explicit dependencies across components,
-a hands-on `cook` action, a passive `burner` action, a `bowl` action and a
-waiting action (`rest-mushrooms`, which declares no resources).
+The example shows the four levels, explicit dependencies across components, a
+hands-on `cook` action, a passive `burner` action, a `bowl` action, a waiting
+action (`rest-mushrooms`, which declares no resources) and an estimated action
+(`saute-mushrooms`, whose endpoint is its `doneWhen` criterion).

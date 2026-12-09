@@ -11,7 +11,17 @@ describe("getRecipe", () => {
 
     expect(recipe.name).toBe("Oven-Baked Fish Steaks");
     expect(recipe.servings).toBe(4);
+    expect(recipe.schemaVersion).toBe(2);
+    expect(recipe.measurementSystem).toBe("metric");
     expect(recipe.components).toHaveLength(1);
+
+    expect(recipe.ingredients).toEqual([
+      { name: "Fish steaks", quantity: 800, measurement: "g", optional: false },
+      { name: "Olive oil", quantity: 30, measurement: "ml", optional: false },
+      { name: "Lemon", quantity: 1, measurement: "piece", optional: false },
+      { name: "Salt", measurement: "to-taste", optional: true },
+      { name: "Black pepper", measurement: "to-taste", optional: true },
+    ]);
 
     expect(findAction(recipe, "marinate-fish")?.resources).toEqual([
       { resource: "bowl", units: 1 },
@@ -95,6 +105,21 @@ describe("getRecipe", () => {
 
       await expect(getRecipe("broken", directory)).rejects.toThrow(
         /Recipe "broken" is invalid[\s\S]*servings/,
+      );
+    });
+
+    it("rejects a version 1 recipe and names version 2", async () => {
+      await writeFile(
+        path.join(directory, "old.json"),
+        JSON.stringify({
+          ...makeRecipe({ slug: "old" }),
+          schemaVersion: 1,
+        }),
+        "utf8",
+      );
+
+      await expect(getRecipe("old", directory)).rejects.toThrow(
+        /schemaVersion must be 2/,
       );
     });
   });

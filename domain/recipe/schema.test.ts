@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { RESOURCE_CAPACITY, RecipeSchema } from "./schema";
-import { makeRecipe } from "../../test/fixtures/recipe";
+import { findAction, makeRecipe } from "../../test/fixtures/recipe";
 
 function messagesOf(recipe: unknown): string[] {
   const result = RecipeSchema.safeParse(recipe);
@@ -11,6 +11,13 @@ function messagesOf(recipe: unknown): string[] {
   }
 
   return result.error.issues.map((issue) => issue.message);
+}
+
+function recipeWithIngredients(
+  measurementSystem: unknown,
+  ingredients: unknown[],
+) {
+  return { ...makeRecipe(), measurementSystem, ingredients };
 }
 
 describe("RecipeSchema", () => {
@@ -119,10 +126,10 @@ describe("RecipeSchema", () => {
     ).toBe(true);
   });
 
-  it("rejects a schema version other than one", () => {
-    const messages = messagesOf({ ...makeRecipe(), schemaVersion: 2 });
+  it("rejects a version 1 recipe with a message naming version 2", () => {
+    const messages = messagesOf({ ...makeRecipe(), schemaVersion: 1 });
 
-    expect(messages).toContain("schemaVersion must be 1.");
+    expect(messages).toContain("schemaVersion must be 2.");
   });
 
   it("rejects duplicate component ids", () => {
@@ -547,6 +554,331 @@ describe("RecipeSchema", () => {
         message.includes("greater than zero"),
       ),
     ).toBe(true);
+  });
+
+  describe("measurement system", () => {
+    it("requires a measurement system", () => {
+      const recipe: Record<string, unknown> = { ...makeRecipe() };
+      delete recipe.measurementSystem;
+
+      expect(messagesOf(recipe)).toContain(
+        'measurementSystem must be "metric" or "imperial".',
+      );
+    });
+
+    it("rejects an unknown measurement system", () => {
+      const messages = messagesOf({
+        ...makeRecipe(),
+        measurementSystem: "nautical",
+      });
+
+      expect(messages).toContain(
+        'measurementSystem must be "metric" or "imperial".',
+      );
+    });
+  });
+
+  describe("ingredients", () => {
+    it("defaults optional to false", () => {
+      const result = RecipeSchema.safeParse(
+        recipeWithIngredients("metric", [
+          { name: "Fish steaks", quantity: 800, measurement: "g" },
+        ]),
+      );
+
+      expect(result.success).toBe(true);
+
+      if (!result.success) {
+        return;
+      }
+
+      expect(result.data.ingredients[0]?.optional).toBe(false);
+    });
+
+    it("accepts an optional ingredient", () => {
+      const result = RecipeSchema.safeParse(
+        recipeWithIngredients("metric", [
+          { name: "Salt", measurement: "to-taste", optional: true },
+        ]),
+      );
+
+      expect(result.success).toBe(true);
+
+      if (!result.success) {
+        return;
+      }
+
+      expect(result.data.ingredients[0]?.optional).toBe(true);
+    });
+
+    it("rejects a string, zero, negative or non-finite quantity", () => {
+      const stringQuantity = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Fish", quantity: "800", measurement: "g" },
+        ]),
+      );
+      const zeroQuantity = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Fish", quantity: 0, measurement: "g" },
+        ]),
+      );
+      const negativeQuantity = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Fish", quantity: -5, measurement: "g" },
+        ]),
+      );
+      const infiniteQuantity = messagesOf(
+        recipeWithIngredients("metric", [
+          {
+            name: "Fish",
+            quantity: Number.POSITIVE_INFINITY,
+            measurement: "g",
+          },
+        ]),
+      );
+
+      expect(stringQuantity).toContain(
+        "An ingredient quantity must be a positive finite number.",
+      );
+      expect(zeroQuantity).toContain(
+        "An ingredient quantity must be greater than zero.",
+      );
+      expect(negativeQuantity).toContain(
+        "An ingredient quantity must be greater than zero.",
+      );
+      expect(infiniteQuantity).toContain(
+        "An ingredient quantity must be a positive finite number.",
+      );
+    });
+
+    it("requires a whole-number quantity for shared count units", () => {
+      const fractional = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Lemon", quantity: 1.5, measurement: "piece" },
+        ]),
+      );
+
+      expect(fractional).toContain(
+        'An ingredient measured in "piece" needs a whole-number quantity.',
+      );
+
+      const whole = RecipeSchema.safeParse(
+        recipeWithIngredients("metric", [
+          { name: "Lemon", quantity: 2, measurement: "piece" },
+        ]),
+      );
+
+      expect(whole.success).toBe(true);
+    });
+
+    it("allows decimal quantities for mass and volume", () => {
+      const result = RecipeSchema.safeParse(
+        recipeWithIngredients("metric", [
+          { name: "Fish", quantity: 800.5, measurement: "g" },
+          { name: "Olive oil", quantity: 2.25, measurement: "ml" },
+        ]),
+      );
+
+      expect(result.success).toBe(true);
+    });
+
+    it("accepts to-taste with no quantity in both systems", () => {
+      for (const measurementSystem of ["metric", "imperial"]) {
+        const result = RecipeSchema.safeParse(
+          recipeWithIngredients(measurementSystem, [
+            { name: "Salt", measurement: "to-taste" },
+          ]),
+        );
+
+        expect(result.success).toBe(true);
+      }
+    });
+
+    it("rejects a to-taste ingredient that declares a quantity", () => {
+      const messages = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Salt", quantity: 1, measurement: "to-taste" },
+        ]),
+      );
+
+      expect(messages).toContain(
+        'An ingredient measured in "to-taste" must omit quantity.',
+      );
+    });
+
+    it("requires a quantity for any measurement other than to-taste", () => {
+      const messages = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Fish", measurement: "g" },
+        ]),
+      );
+
+      expect(messages).toContain(
+        'An ingredient needs a quantity unless the measurement is "to-taste".',
+      );
+    });
+
+    it("rejects an imperial unit in a metric recipe, naming the system", () => {
+      const messages = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Olive oil", quantity: 2, measurement: "tbsp" },
+        ]),
+      );
+
+      expect(messages).toContain(
+        'Ingredient "Olive oil" uses the imperial unit "tbsp" in a metric recipe. Use a metric unit or a shared count unit.',
+      );
+    });
+
+    it("rejects a metric unit in an imperial recipe, naming the system", () => {
+      const messages = messagesOf(
+        recipeWithIngredients("imperial", [
+          { name: "Fish", quantity: 800, measurement: "g" },
+        ]),
+      );
+
+      expect(messages).toContain(
+        'Ingredient "Fish" uses the metric unit "g" in an imperial recipe. Use an imperial unit or a shared count unit.',
+      );
+    });
+
+    it("accepts shared count units in both systems", () => {
+      for (const measurementSystem of ["metric", "imperial"]) {
+        const result = RecipeSchema.safeParse(
+          recipeWithIngredients(measurementSystem, [
+            { name: "Garlic", quantity: 2, measurement: "clove" },
+          ]),
+        );
+
+        expect(result.success).toBe(true);
+      }
+    });
+
+    it("rejects an unknown measurement", () => {
+      const messages = messagesOf(
+        recipeWithIngredients("metric", [
+          { name: "Fish", quantity: 1, measurement: "stone" },
+        ]),
+      );
+
+      expect(
+        messages.some((message) => message.includes("measurement")),
+      ).toBe(true);
+    });
+  });
+
+  describe("action duration", () => {
+    it("defaults durationKind to fixed", () => {
+      const result = RecipeSchema.safeParse(makeRecipe());
+
+      expect(result.success).toBe(true);
+
+      if (!result.success) {
+        return;
+      }
+
+      expect(findAction(result.data, "action")?.durationKind).toBe("fixed");
+    });
+
+    it("rejects doneWhen on a fixed action", () => {
+      const messages = messagesOf(
+        makeRecipe({
+          components: [
+            {
+              steps: [
+                {
+                  actions: [
+                    {
+                      id: "bake",
+                      doneWhen: "the fish flakes",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(messages).toContain(
+        'Action "bake" is fixed and must not declare doneWhen.',
+      );
+    });
+
+    it("requires a non-empty doneWhen for an estimated action", () => {
+      const missing = messagesOf(
+        makeRecipe({
+          components: [
+            {
+              steps: [
+                {
+                  actions: [{ id: "bake", durationKind: "estimate" }],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      const empty = messagesOf(
+        makeRecipe({
+          components: [
+            {
+              steps: [
+                {
+                  actions: [
+                    {
+                      id: "bake",
+                      durationKind: "estimate",
+                      doneWhen: "",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(missing).toContain(
+        'Action "bake" is an estimate and needs a non-empty doneWhen.',
+      );
+      expect(empty).toContain(
+        'Action "bake" is an estimate and needs a non-empty doneWhen.',
+      );
+    });
+
+    it("accepts an estimated action with a criterion", () => {
+      const result = RecipeSchema.safeParse(
+        makeRecipe({
+          components: [
+            {
+              steps: [
+                {
+                  actions: [
+                    {
+                      id: "bake",
+                      durationMin: 15,
+                      durationKind: "estimate",
+                      doneWhen: "the flesh flakes and the centre is just done",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(result.success).toBe(true);
+
+      if (!result.success) {
+        return;
+      }
+
+      expect(findAction(result.data, "bake")?.doneWhen).toBe(
+        "the flesh flakes and the centre is just done",
+      );
+    });
   });
 });
 

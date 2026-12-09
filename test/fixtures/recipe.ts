@@ -5,6 +5,8 @@ export type ActionInput = {
   name?: string;
   instruction?: string;
   durationMin?: number;
+  durationKind?: "fixed" | "estimate";
+  doneWhen?: string;
   dependsOn?: string[];
   resources?: Array<{ resource: string; units: number }>;
   [extra: string]: unknown;
@@ -32,6 +34,7 @@ export function makeAction(input: ActionInput) {
     name = `Action ${id}`,
     instruction = `Do ${id}.`,
     durationMin = 5,
+    durationKind = "fixed",
     dependsOn = [],
     resources = [],
     ...rest
@@ -43,6 +46,7 @@ export function makeAction(input: ActionInput) {
     name,
     instruction,
     durationMin,
+    durationKind,
     dependsOn,
     resources,
   };
@@ -69,12 +73,15 @@ export function makeComponent(input: ComponentInput = {}) {
 
 export function makeRecipe(input: RecipeInput = {}) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    measurementSystem: "metric" as const,
     slug: input.slug ?? "test-recipe",
     name: "Test recipe",
     description: "A recipe used by the tests.",
     servings: 2,
-    ingredients: [{ name: "Ingredient", quantity: "1" }],
+    ingredients: [
+      { name: "Ingredient", quantity: 1, measurement: "g", optional: false },
+    ],
     components: (input.components ?? [{}]).map(makeComponent),
   };
 }

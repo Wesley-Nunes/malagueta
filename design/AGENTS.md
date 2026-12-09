@@ -5,7 +5,7 @@
 - `DESIGN.md` defines the application's design system.
 - `pages/<page-id>.md` defines page requirements.
 - Penpot is the source of truth for approved visual layouts, components, variants, and design tokens.
-- The Penpot page `_components_` is the central library for reusable application components.
+- The Penpot page `_components` is the central library for reusable application components.
 
 ## Design principles
 
@@ -70,13 +70,13 @@ Penpot is the source of truth for the approved design system.
 
 ### 1. Component library organization
 
-Maintain a dedicated Penpot page named `_components_`.
+Maintain a dedicated Penpot page named `_components`.
 
 This page is the central location for reusable application components.
 
 Rules:
 
-- All reusable application components MUST be organized in `_components_`.
+- All reusable application components MUST be organized in `_components`.
 - Follow atomic design principles when organizing the component library.
 - Group components logically according to their responsibilities.
 - Keep component variants and states organized within their respective components.
@@ -84,7 +84,7 @@ Rules:
 - Individual pages MUST consume existing components from the central library.
 - Page-specific compositions should remain on their respective page unless they become reusable components.
 
-Design tokens must be maintained through Penpot's token infrastructure, following the three-level hierarchy. The `_components_` page is not a replacement for token management.
+Design tokens must be maintained through Penpot's token infrastructure, following the three-level hierarchy. The `_components` page is not a replacement for token management.
 
 ### 2. Penpot AI Kit
 
@@ -119,7 +119,7 @@ Do not assume a resource does not exist without checking Penpot.
 - Follow atomic design principles.
 - Preserve existing naming conventions and organizational structures.
 - Keep component variants and states explicit.
-- Store reusable components in `_components_`.
+- Store reusable components in `_components`.
 - Do not modify established design foundations without operator approval.
 
 ### 5. Approval requirements
@@ -167,7 +167,7 @@ For each proposed new component or token, explain its purpose and why existing r
 
 Inspect Penpot to verify which resources already exist.
 
-- Inspect the `_components_` page.
+- Inspect the `_components` page.
 - Search for equivalent components and variants.
 - Inspect existing tokens at all three hierarchy levels.
 - Identify reusable components and their dependencies.
@@ -194,7 +194,7 @@ Include:
 - New components to create.
 - New tokens to create, organized by hierarchy.
 - Relationships between primitive, semantic, and component tokens.
-- The intended organization within `_components_`.
+- The intended organization within `_components`.
 - A brief justification for every new resource.
 
 **STOP and wait for explicit operator approval.**
@@ -207,7 +207,7 @@ After approval, use Penpot AI Kit capabilities to create and organize the approv
 
 - Create approved tokens in their respective hierarchy levels.
 - Respect existing naming conventions.
-- Create approved reusable components in `_components_`.
+- Create approved reusable components in `_components`.
 - Follow atomic design principles.
 - Ensure Penpot components use component-level tokens.
 - Define required variants and states.

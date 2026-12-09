@@ -14,6 +14,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Before implementing changes, understand the relevant domain concepts and existing application architecture.
 
+## Design
+
+Interface design is governed by [`design/AGENTS.md`](design/AGENTS.md); read it before any design or UI task. The approved visual contract is [`design/DESIGN.md`](design/DESIGN.md), and page specs and exports live under [`design/pages/`](design/pages/). Do not make visual decisions outside that contract.
+
 ## Development Workflow
 
 ### Spec-Driven Development

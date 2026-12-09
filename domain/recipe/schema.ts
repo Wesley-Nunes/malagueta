@@ -78,6 +78,11 @@ const METRIC_UNIT_SET: ReadonlySet<string> = new Set(METRIC_UNITS);
 const IMPERIAL_UNIT_SET: ReadonlySet<string> = new Set(IMPERIAL_UNITS);
 const SHARED_COUNT_UNIT_SET: ReadonlySet<string> = new Set(SHARED_COUNT_UNITS);
 
+const UNITS_BY_SYSTEM: Record<MeasurementSystem, ReadonlySet<string>> = {
+  metric: METRIC_UNIT_SET,
+  imperial: IMPERIAL_UNIT_SET,
+};
+
 export const MeasurementSystemSchema = z.enum(MEASUREMENT_SYSTEMS, {
   error: 'measurementSystem must be "metric" or "imperial".',
 });
@@ -85,6 +90,10 @@ export const MeasurementSystemSchema = z.enum(MEASUREMENT_SYSTEMS, {
 export const MeasurementUnitSchema = z.enum(MEASUREMENT_UNITS, {
   error:
     "An ingredient measurement must be a unit from the recipe's measurement system or a shared count unit.",
+});
+
+export const DurationKindSchema = z.enum(["fixed", "estimate"], {
+  error: 'durationKind must be "fixed" or "estimate".',
 });
 
 export const IdSchema = identifierSchema("An id is required.", "bake-fish");
@@ -113,7 +122,7 @@ export const ActionSchema = z
       .number()
       .int("A duration must be a whole number of minutes.")
       .positive("A duration must be greater than zero."),
-    durationKind: z.enum(["fixed", "estimate"]).default("fixed"),
+    durationKind: DurationKindSchema.default("fixed"),
     doneWhen: z.string().optional(),
     dependsOn: z.array(IdSchema).default([]),
     resources: z.array(ResourceDemandSchema).default([]),
@@ -229,31 +238,17 @@ export const RecipeSchema = z
   .strict()
   .superRefine((recipe, ctx) => {
     recipe.ingredients.forEach((ingredient, ingredientIndex) => {
-      const path: (string | number)[] = [
-        "ingredients",
-        ingredientIndex,
-        "measurement",
-      ];
+      const otherSystem =
+        recipe.measurementSystem === "metric" ? "imperial" : "metric";
 
-      if (
-        recipe.measurementSystem === "metric" &&
-        IMPERIAL_UNIT_SET.has(ingredient.measurement)
-      ) {
+      if (UNITS_BY_SYSTEM[otherSystem].has(ingredient.measurement)) {
+        const recipeSystem =
+          recipe.measurementSystem === "imperial" ? "an imperial" : "a metric";
+
         ctx.addIssue({
           code: "custom",
-          message: `Ingredient "${ingredient.name}" uses the imperial unit "${ingredient.measurement}" in a metric recipe. Use a metric unit or a shared count unit.`,
-          path,
-        });
-      }
-
-      if (
-        recipe.measurementSystem === "imperial" &&
-        METRIC_UNIT_SET.has(ingredient.measurement)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: `Ingredient "${ingredient.name}" uses the metric unit "${ingredient.measurement}" in an imperial recipe. Use an imperial unit or a shared count unit.`,
-          path,
+          message: `Ingredient "${ingredient.name}" uses the ${otherSystem} unit "${ingredient.measurement}" in ${recipeSystem} recipe. Use ${recipeSystem} unit or a shared count unit.`,
+          path: ["ingredients", ingredientIndex, "measurement"],
         });
       }
     });
@@ -406,6 +401,7 @@ export type ResourceId = z.infer<typeof ResourceIdSchema>;
 export type ResourceDemand = z.infer<typeof ResourceDemandSchema>;
 export type MeasurementSystem = z.infer<typeof MeasurementSystemSchema>;
 export type MeasurementUnit = z.infer<typeof MeasurementUnitSchema>;
+export type DurationKind = z.infer<typeof DurationKindSchema>;
 export type Action = z.infer<typeof ActionSchema>;
 export type Step = z.infer<typeof StepSchema>;
 export type Component = z.infer<typeof ComponentSchema>;

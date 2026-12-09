@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
-import { RESOURCE_CAPACITY, RecipeSchema } from "./schema";
+import { RESOURCE_CAPACITY, RecipeSchema, type DurationKind } from "./schema";
 import { findAction, makeRecipe } from "../../test/fixtures/recipe";
 
 function messagesOf(recipe: unknown): string[] {
@@ -14,10 +14,10 @@ function messagesOf(recipe: unknown): string[] {
 }
 
 function recipeWithIngredients(
-  measurementSystem: unknown,
+  measurementSystem: "metric" | "imperial",
   ingredients: unknown[],
 ) {
-  return { ...makeRecipe(), measurementSystem, ingredients };
+  return makeRecipe({ measurementSystem, ingredients });
 }
 
 describe("RecipeSchema", () => {
@@ -683,7 +683,7 @@ describe("RecipeSchema", () => {
     });
 
     it("accepts to-taste with no quantity in both systems", () => {
-      for (const measurementSystem of ["metric", "imperial"]) {
+      for (const measurementSystem of ["metric", "imperial"] as const) {
         const result = RecipeSchema.safeParse(
           recipeWithIngredients(measurementSystem, [
             { name: "Salt", measurement: "to-taste" },
@@ -743,7 +743,7 @@ describe("RecipeSchema", () => {
     });
 
     it("accepts shared count units in both systems", () => {
-      for (const measurementSystem of ["metric", "imperial"]) {
+      for (const measurementSystem of ["metric", "imperial"] as const) {
         const result = RecipeSchema.safeParse(
           recipeWithIngredients(measurementSystem, [
             { name: "Garlic", quantity: 2, measurement: "clove" },
@@ -761,9 +761,9 @@ describe("RecipeSchema", () => {
         ]),
       );
 
-      expect(
-        messages.some((message) => message.includes("measurement")),
-      ).toBe(true);
+      expect(messages).toContain(
+        "An ingredient measurement must be a unit from the recipe's measurement system or a shared count unit.",
+      );
     });
   });
 
@@ -778,6 +778,31 @@ describe("RecipeSchema", () => {
       }
 
       expect(findAction(result.data, "action")?.durationKind).toBe("fixed");
+    });
+
+    it("rejects an unknown duration kind", () => {
+      const messages = messagesOf(
+        makeRecipe({
+          components: [
+            {
+              steps: [
+                {
+                  actions: [
+                    {
+                      id: "bake",
+                      durationKind: "about-right" as DurationKind,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      expect(messages).toContain(
+        'durationKind must be "fixed" or "estimate".',
+      );
     });
 
     it("rejects doneWhen on a fixed action", () => {

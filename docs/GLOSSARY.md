@@ -40,6 +40,18 @@ _Avoid_: Task, substep
 A planned duration whose real endpoint is the action's completion criterion, not the clock.
 _Avoid_: Approximate time, soft deadline
 
+**Fixed Duration**:
+A planned duration that ends at a clock time; lateness is measured against it.
+_Avoid_: Exact duration, hard deadline
+
+**Completion Criterion**:
+The condition a cook checks to decide an estimated action is done, such as "until the flesh flakes and the centre is just done".
+_Avoid_: Doneness test, end condition
+
+**Check Doneness**:
+The execution state of an estimated action that has passed its planned end and is still unchecked; the interface asks the cook to test the criterion instead of counting time.
+_Avoid_: Overdue, timer expired
+
 **Resource**:
 Something that performs or hosts actions, such as the cook, an oven, a burner, or a mixing bowl.
 _Avoid_: Equipment, tool

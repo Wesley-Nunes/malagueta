@@ -179,7 +179,7 @@ Example row set:
 The version 2 fields produce labels of very different lengths. These are the review checks; the rules above define the values, this list defines what to inspect on the frames:
 
 - Open `Meal / Desktop / Default` and the `IngredientList` variants: the amount column edge is one vertical line across `800 g`, `2 cloves`, `3 slices`, and the empty `to-taste` row, and the name column starts at the same x in every row.
-- Rows keep a regular 24px rhythm with 4px gaps; a wrapping name grows its row without moving the column or truncating text.
+- Rows keep a regular rhythm; a wrapping name grows its row without moving the column or truncating text.
 - The `(optional)` marker and `MeasurementTag` read as quiet text and an inset pill, not as badges: the only colour in the row is primary or secondary text, and the name is the strongest element.
 
 ### Split — tablet

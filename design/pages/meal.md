@@ -158,8 +158,8 @@ Rules:
 
 - The amount column is always 64px, including rows without an amount. The name column therefore starts at the same x in every row.
 - The amount is the formatted quantity plus its unit: `800 g`, `30 ml`, `2 cloves`, `3 slices`.
-- Unit display forms are pluralised (`1 clove` / `2 cloves`, `1 slice` / `2 slices`, `1 cup` / `1.5 cups`); abbreviations never change (`g`, `kg`, `ml`, `l`, `fl oz`, `tbsp`, `tsp`).
-- Count units (`piece`) are not written: the row shows `1` and the ingredient name (`Lemon`), so `1 Lemon` reads correctly.
+- Unit display forms are pluralised (`1 clove` / `2 cloves`, `1 slice` / `2 slices`, `1 cup` / `1.5 cups`); abbreviations never change (`mg`, `g`, `kg`, `ml`, `l`, `fl oz`, `tbsp`, `tsp`). Count units are shared across measurement systems: `piece`, `clove`, `slice`, `sprig`, `bunch`, `handful`, `pinch`, `to-taste`.
+- `piece` is never written: the row shows `1` and the ingredient name (`Lemon`), so `1 Lemon` reads correctly. Other count units keep their noun (`2 cloves`, `3 slices`).
 - `to taste` has no quantity: the amount cell stays empty and the name cell stays at x=72.
 - Optional ingredients append an inline `(optional)` after the name, 13/400 in `color.text.secondary`, separated by one space. It is not a badge: no background, border, or separate line. It wraps with the name.
 - Amount and name are top-aligned. Long names wrap inside the name column and the row grows; the 64px column never moves and nothing is truncated.
@@ -176,14 +176,11 @@ Example row set:
 
 ### Readability
 
-The version 2 fields produce labels of very different lengths. These checks are part of review:
+The version 2 fields produce labels of very different lengths. These are the review checks; the rules above define the values, this list defines what to inspect on the frames:
 
-- The amount column is a fixed 64px in every row, so the name column starts at the same x whether the amount is `800 g`, `2 cloves`, or empty.
-- Rows keep a 24px rhythm with 4px gaps. A wrapping name grows its row; it never moves the amount column, truncates the name, or changes the gap.
-- The `(optional)` marker is inline 13/400 secondary text with no background, border, icon, or accent colour. It must not read as a badge or a second label.
-- The `MeasurementTag` is the only new element in the meta row. It stays on one line, uses the existing inset pill, and never appears on the plan page.
-- No new colour or icon is introduced for optional ingredients. The marker and the tag are quiet, and the ingredient name remains the strongest element in the row.
-- A reviewer can verify all of the above on the `IngredientList` variants (optional marker, empty amount, count units) and `Meal / Desktop / Default` (tag and amount column) without measuring by eye: the amount column edge is one vertical line, the row rhythm is regular, and the only colour in the row is primary or secondary text.
+- Open `Meal / Desktop / Default` and the `IngredientList` variants: the amount column edge is one vertical line across `800 g`, `2 cloves`, `3 slices`, and the empty `to-taste` row, and the name column starts at the same x in every row.
+- Rows keep a regular 24px rhythm with 4px gaps; a wrapping name grows its row without moving the column or truncating text.
+- The `(optional)` marker and `MeasurementTag` read as quiet text and an inset pill, not as badges: the only colour in the row is primary or secondary text, and the name is the strongest element.
 
 ### Split — tablet
 

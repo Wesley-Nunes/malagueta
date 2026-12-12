@@ -141,7 +141,7 @@ No other families or weights. Headings stay Light and uppercase; hierarchy comes
 - Clock times use tabular alignment where the implementation supports it; do not letter-space them.
 - Numeric counts, units, times, resource names, and status labels are always real content. Lorem ipsum appears only in prose paragraphs.
 - On mobile, the meal title uses `type.h1`; tablet uses `type.display.sm`; desktop uses `type.display.lg`. Recipe titles use `type.h2` at every breakpoint.
-- Line length: prose is capped at 620px (`size.measure`); the plan page is not prose-led and uses the full column.
+- Line length: prose is capped at 620px (`size.measure.width`); the plan page is not prose-led and uses the full column.
 
 ## Layout
 
@@ -312,7 +312,7 @@ Every change this revision needs, in one list:
 | `TimelineBar` | Hidden `mark` child (`~`); no new variant axis |
 | `NowAction` | New `State=CheckDoneness` |
 | `NowPanel` | New `CheckDoneness` state in both modes; compact criterion line |
-| Tokens | `size.tag`, `size.ingredient-amount`, `measurement-tag.*`, `ingredient.amount-width`, `ingredient.optional`, `timeline.estimate.mark*` |
+| Tokens | `size.tag.height`, `size.ingredient.amount-column`, `measurement-tag.*`, `ingredient.amount-width`, `ingredient.optional`, `timeline.estimate.mark*` |
 | Frames | Meal: content only. Plan: `Plan / Mobile / In progress` gains an estimated action and `Plan / Mobile / Check doneness` is new |
 | Exports | All 18 frames re-rendered |
 
@@ -338,7 +338,7 @@ Each name exists with a `.png` extension. PNGs are rendered from Penpot's SVG ou
 ## Governance
 
 - Tokens follow `primitives → semantic → components`. Component tokens reference semantic tokens; semantic tokens reference primitives. Do not bind a primitive directly to an established component.
-- Size is an open hierarchy item: there is no semantic dimension layer yet, so component size tokens (`checkbox.size`, `measurement-tag.height`, `ingredient.amount-width`) use primitive `size.*` tokens, as the pre-existing components already do. Propose a semantic size layer before adding more size tokens; until then the exception is limited to size.
+- Sizes follow the same hierarchy: primitive `size.<value>` is a raw pixel scale, semantic `size.<role>` names the role, and component tokens reference the semantic token. Never bind a primitive `size.*` value to a component or give a primitive a role name.
 - New components or tokens require the design-system approval gate in [`AGENTS.md`](AGENTS.md) before creation.
 - Page changes require the page-design approval gate.
 - Do not detach component instances on page frames. Do not duplicate a library component onto a page.
@@ -464,24 +464,20 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 
 | Token | Value |
 | --- | --- |
-| `size.touch` | 44 |
-| `size.control` | 48 |
-| `size.input` | 48 |
-| `size.page-max` | 1280 |
-| `size.rail` | 360 |
-| `size.measure` | 620 |
-| `size.timeline-lane` | 40 |
-| `size.timeline-bar` | 28 |
-| `size.timeline-axis` | 32 |
-| `size.timeline-label` | 96 |
-| `size.checkbox` | 24 |
-| `size.topbar` | 64 |
-| `size.now-compact` | 72 |
-| `size.tag` | 24 |
-| `size.ingredient-amount` | 64 |
-| `size.dot` | 6 |
-| `size.status` | 28 |
-| `size.line` | 2 |
+| `size.2` | 2 |
+| `size.6` | 6 |
+| `size.24` | 24 |
+| `size.28` | 28 |
+| `size.32` | 32 |
+| `size.40` | 40 |
+| `size.44` | 44 |
+| `size.48` | 48 |
+| `size.64` | 64 |
+| `size.72` | 72 |
+| `size.96` | 96 |
+| `size.360` | 360 |
+| `size.620` | 620 |
+| `size.1280` | 1280 |
 
 ### Semantic tokens
 
@@ -545,6 +541,29 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `radius.card` | `radius.8` | 8 |
 | `radius.pill` | `radius.999` | 999 |
 
+#### Sizing
+
+| Token | Reference | Resolved |
+| --- | --- | --- |
+| `size.indicator.line` | `size.2` | 2 |
+| `size.indicator.dot` | `size.6` | 6 |
+| `size.checkbox.size` | `size.24` | 24 |
+| `size.tag.height` | `size.24` | 24 |
+| `size.bar.height` | `size.28` | 28 |
+| `size.status.height` | `size.28` | 28 |
+| `size.timeline.axis.width` | `size.32` | 32 |
+| `size.lane.height` | `size.40` | 40 |
+| `size.target.min` | `size.44` | 44 |
+| `size.control.height` | `size.48` | 48 |
+| `size.input.height` | `size.48` | 48 |
+| `size.topbar.height` | `size.64` | 64 |
+| `size.ingredient.amount-column` | `size.64` | 64 |
+| `size.now-panel.compact.height` | `size.72` | 72 |
+| `size.timeline.label.width` | `size.96` | 96 |
+| `size.rail.width` | `size.360` | 360 |
+| `size.measure.width` | `size.620` | 620 |
+| `size.page.max.width` | `size.1280` | 1280 |
+
 #### Elevation
 
 | Token | Value |
@@ -592,7 +611,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `button.radius` | `radius.control` | 4 |
 | `button.padding-x` | `spacing.20` | 20 |
 | `button.padding-y` | `spacing.12` | 12 |
-| `button.height` | `size.control` | 48 |
+| `button.height` | `size.control.height` | 48 |
 | `button.gap` | `spacing.8` | 8 |
 | `button.secondary.bg-hover` | `color.bg.hover` | #E8E1CE |
 | `button.secondary.bg-pressed` | `color.bg.pressed` | #D4CDBB |
@@ -611,7 +630,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `field.border-error` | `color.attention.urgent` | #B8422A |
 | `field.radius` | `radius.control` | 4 |
 | `field.padding-x` | `spacing.12` | 12 |
-| `field.height` | `size.input` | 48 |
+| `field.height` | `size.input.height` | 48 |
 | `field.label` | `color.text.primary` | #362B24 |
 | `field.helper` | `color.text.secondary` | #71685D |
 | `field.error` | `color.attention.urgent` | #B8422A |
@@ -623,7 +642,7 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `checkbox.size` | `size.checkbox` | 24 |
+| `checkbox.size` | `size.checkbox.size` | 24 |
 | `checkbox.radius` | `radius.4` | 4 |
 | `checkbox.bg` | `color.bg.surface` | #FDFAF3 |
 | `checkbox.border` | `color.border.strong` | #857C70 |
@@ -657,8 +676,8 @@ Each component token references a semantic token; the resolved value is shown fo
 | `status.dot.complete` | `color.decorative.positive` | #569456 |
 | `status.dot.attention` | `color.attention.urgent` | #B8422A |
 | `status.radius` | `radius.pill` | 999 |
-| `status.dot.size` | `size.dot` | 6 |
-| `status.height` | `size.status` | 28 |
+| `status.dot.size` | `size.indicator.dot` | 6 |
+| `status.height` | `size.status.height` | 28 |
 | `status.padding-x` | `spacing.12` | 12 |
 | `status.padding-y` | `spacing.4` | 4 |
 | `status.gap` | `spacing.8` | 8 |
@@ -678,7 +697,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `now.action.title` | `color.text.primary` | #362B24 |
 | `now.action.meta` | `color.text.secondary` | #71685D |
 | `now.timer` | `color.text.primary` | #362B24 |
-| `now.compact.height` | `size.now-compact` | 72 |
+| `now.compact.height` | `size.now-panel.compact.height` | 72 |
 | `now.panel.divider` | `color.border.subtle` | #D4CDBB |
 
 #### `next.*`
@@ -691,13 +710,13 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `timeline.lane.height` | `size.timeline-lane` | 40 |
-| `timeline.bar.height` | `size.timeline-bar` | 28 |
+| `timeline.lane.height` | `size.lane.height` | 40 |
+| `timeline.bar.height` | `size.bar.height` | 28 |
 | `timeline.bar.radius` | `radius.4` | 4 |
 | `timeline.estimate.mark` | `color.text.on-accent` | #FDFAF3 |
 | `timeline.estimate.mark-muted` | `color.text.secondary` | #71685D |
-| `timeline.axis.width` | `size.timeline-axis` | 32 |
-| `timeline.label.width` | `size.timeline-label` | 96 |
+| `timeline.axis.width` | `size.timeline.axis.width` | 32 |
+| `timeline.label.width` | `size.timeline.label.width` | 96 |
 | `timeline.grid` | `color.timeline.grid` | #D4CDBB |
 | `timeline.bar.upcoming` | `color.timeline.bar.upcoming` | #D4CDBB |
 | `timeline.bar.active` | `color.timeline.bar.active` | #D64B30 |
@@ -743,7 +762,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `ingredient.amount` | `color.text.secondary` | #71685D |
 | `ingredient.gap` | `spacing.8` | 8 |
 | `ingredient.row-gap` | `stack.xs` | 4 |
-| `ingredient.amount-width` | `size.ingredient-amount` | 64 |
+| `ingredient.amount-width` | `size.ingredient.amount-column` | 64 |
 | `ingredient.optional` | `color.text.secondary` | #71685D |
 
 #### `measurement-tag.*`
@@ -753,7 +772,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `measurement-tag.bg` | `color.bg.inset` | #F2EBD8 |
 | `measurement-tag.text` | `color.text.secondary` | #71685D |
 | `measurement-tag.radius` | `radius.pill` | 999 |
-| `measurement-tag.height` | `size.tag` | 24 |
+| `measurement-tag.height` | `size.tag.height` | 24 |
 | `measurement-tag.padding-x` | `inset.sm` | 8 |
 | `measurement-tag.padding-y` | `inset.xs` | 4 |
 
@@ -782,7 +801,7 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `topbar.height` | `size.topbar` | 64 |
+| `topbar.height` | `size.topbar.height` | 64 |
 | `topbar.bg` | `color.bg.app` | #FCF5E1 |
 | `topbar.border` | `color.border.subtle` | #D4CDBB |
 | `topbar.wordmark` | `color.text.primary` | #362B24 |
@@ -814,6 +833,6 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `nowline.width` | `size.line` | 2 |
+| `nowline.width` | `size.indicator.line` | 2 |
 | `nowline.color` | `color.attention.now` | #D64B30 |
 

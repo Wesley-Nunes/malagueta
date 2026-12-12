@@ -77,7 +77,7 @@ The mobile header does not contain a generate button. The generate action exists
 
 ### Max width and measure
 
-The desktop content is capped at 1280px (`size.page-max`). Prose uses a 620px measure inside the recipe text column; the recipe title and meta may use the full text column.
+The desktop content is capped at 1280px (`size.page.max.width`). Prose uses a 620px measure inside the recipe text column; the recipe title and meta may use the full text column.
 
 ## Meal header content
 

@@ -61,7 +61,7 @@ The mobile header does not contain a generate button. The generate action exists
 - Header is a 158px two-column block:
   - Left `header-text`: 368px wide. Eyebrow, meal name (`type.display.sm`), meta `Serves 4 · 3 recipes · Serve 19:30`.
   - Right `header-actions`: 320px wide at x=400 (32px gap). Contains the `ServeTimeField` (320×98) with 12px gap and the primary `Generate plan` button (320×48).
-- Recipes use `RecipeSection` `Layout=Split`, full width 720px, 430px tall, 32px apart.
+- Recipes use `RecipeSection` `Layout=Split`, full width 720px, 437px tall, 32px apart.
 - No sticky action bar; the page scrolls normally.
 - Recipe title uses `type.h2` and may wrap.
 
@@ -71,13 +71,13 @@ The mobile header does not contain a generate button. The generate action exists
 - Header is a 106px two-column block:
   - Left `header-text`: 712px wide. Eyebrow, meal name (`type.display.lg`), meta.
   - Right `header-actions`: 520px wide at x=760 (48px gap), flex row aligned center. `ServeTimeField` 320×98 at x=0 and primary `Generate plan` 148×48 at x=332 (12px gap); 40px trailing space.
-- Recipes use `RecipeSection` `Layout=Wide`, full width 1280px, 420px tall, 40px apart.
+- Recipes use `RecipeSection` `Layout=Wide`, full width 1280px, 427px tall, 40px apart.
 - Image is 420×315; text column is 812px at x=468.
 - No sticky action bar.
 
 ### Max width and measure
 
-The desktop content is capped at 1280px (`size.page-max`). Prose uses a 620px measure inside the recipe text column; the recipe title and meta may use the full text column.
+The desktop content is capped at 1280px (`size.page.max.width`). Prose uses a 620px measure inside the recipe text column; the recipe title and meta may use the full text column.
 
 ## Meal header content
 
@@ -126,27 +126,76 @@ Order inside a `RecipeSection` (`Layout=Stacked`, `Image=Present`):
 6. 16px gap.
 7. Description prose, `type.body.md`, secondary. Lorem ipsum is allowed here only.
 8. 16px gap.
-9. Meta: `Serves 4 · 3 components · 3 steps`, `type.body.sm`, secondary.
+9. Meta row (24px high): `Serves 4 · 3 components · 3 steps`, `type.body.sm`, secondary, followed by the `MeasurementTag`.
 10. 16px gap.
-11. `IngredientList` `Columns=One`: quantity in 13px secondary, name in 16px primary; row height 24, row gap 4.
+11. `IngredientList` `Columns=One`: fixed 64px amount column, 8px gap, name in 16px primary; row gap 4. See [Ingredient formatting](#ingredient-formatting).
 12. 16px gap.
-13. `StepOutline` `Density=Default`: numbered read-only steps (`01`–`03`) with title and resource/duration meta.
+13. `StepOutline` `Density=Default`: numbered read-only steps (`01`–`03`) in a fixed 64px column with title and resource/duration meta. A step that contains an estimated action shows `About 25 min` instead of `25 min`.
 
-A two-line title produces a 760px section; a one-line title produces 726px. The layout is content-driven, not fixed height.
+A two-line title produces a 767px section; a one-line title produces 733px. The layout is content-driven, not fixed height.
+
+### Meta row and measurement tag
+
+The recipe meta ends with the recipe's measurement system, rendered as a `MeasurementTag` instance (`System=Metric` or `System=Imperial`).
+
+- `MeasurementTag` is a 24px-high pill: `color.bg.inset` background, `color.text.secondary` label, `radius.pill`, 8px horizontal and 4px vertical padding, `type.label.sm` (13/500).
+- The tag is part of the recipe, not the meal: it comes from the recipe's `measurementSystem` field and never appears in the meal header, the sticky bar, the plan page, or the timeline.
+- The tag sits at the end of the meta row, 8px after the step count, vertically centred with the meta text.
+- The tag is informational, not a control: it has no hover, focus, or pressed state.
+- The meta row is 24px high in every layout; it never wraps. If the label and tag do not fit on one line, shorten the meta text — do not wrap the tag.
+
+### Ingredient formatting
+
+Ingredient rows are a two-column grid, identical in `Columns=One` and `Columns=Two`:
+
+| Part | Width | Type | Colour |
+| --- | --- | --- | --- |
+| Amount | fixed 64px | 13/400 | `color.text.secondary` |
+| Gap | 8px | — | — |
+| Name | fills the row | 16/400 | `color.text.primary` |
+
+Rules:
+
+- The amount column is always 64px, including rows without an amount. The name column therefore starts at the same x in every row. The `StepOutline` number column uses the same 64px width, so step titles start at the same x as ingredient names.
+- The amount is the formatted quantity plus its unit: `800 g`, `30 ml`, `2 cloves`, `3 slices`.
+- Unit display forms are pluralised (`1 clove` / `2 cloves`, `1 slice` / `2 slices`, `1 cup` / `1.5 cups`); abbreviations never change (`mg`, `g`, `kg`, `ml`, `l`, `fl oz`, `tbsp`, `tsp`). Count units are shared across measurement systems: `piece`, `clove`, `slice`, `sprig`, `bunch`, `handful`, `pinch`, `to-taste`.
+- `piece` is never written: the row shows `1` and the ingredient name (`Lemon`), so `1 Lemon` reads correctly. Other count units keep their noun (`2 cloves`, `3 slices`).
+- `to taste` has no quantity: the amount cell stays empty and the name cell stays at x=72.
+- Optional ingredients append an inline `(optional)` after the name, 13/400 in `color.text.secondary`, separated by one space. It is not a badge: no background, border, or separate line. It wraps with the name.
+- Amount and name are top-aligned. Long names wrap inside the name column and the row grows; the 64px column never moves and nothing is truncated.
+- Ingredient names are authored content. The UI never pluralises or otherwise rewrites a name.
+
+Example row set:
+
+| Amount | Name |
+| --- | --- |
+| `800 g` | Fish steaks |
+| `2 cloves` | Garlic |
+| `3 slices` | Bread |
+| — | Salt (optional) |
+
+### Readability
+
+The version 2 fields produce labels of very different lengths. These are the review checks; the rules above define the values, this list defines what to inspect on the frames:
+
+- Open `Meal / Desktop / Default` and the `IngredientList` variants: the amount column edge is one vertical line across `800 g`, `2 cloves`, `3 slices`, and the empty `to-taste` row, and the name column starts at the same x in every row.
+- In `StepOutline`, the `01`–`03` number column is the same 64px as the amount column, so step titles start on the ingredient-name line.
+- Rows keep a regular rhythm; a wrapping name grows its row without moving the column or truncating text.
+- The `(optional)` marker and `MeasurementTag` read as quiet text and an inset pill, not as badges: the only colour in the row is primary or secondary text, and the name is the strongest element.
 
 ### Split — tablet
 
-- Section width 720px, reference height 430px.
+- Section width 720px, reference height 437px.
 - Image slot 280×210 at x=0, y=0.
 - Text column 408px at x=312 (32px gap).
-- Inside the text column: eyebrow 14, 12px gap, title 34 (one line), 16px gap, description 72, 12px gap, meta 18, 12px gap, ingredients 108, 12px gap, `StepOutline` 124.
+- Inside the text column: eyebrow 14, 12px gap, title 34 (one line), 16px gap, description 72, 12px gap, meta row 24, 12px gap, ingredients 109, 12px gap, `StepOutline` 124.
 
 ### Wide — desktop
 
-- Section width 1280px, reference height 420px.
+- Section width 1280px, reference height 427px.
 - Image slot 420×315 at x=0, y=0.
 - Text column 812px at x=468 (48px gap).
-- Inside the text column: eyebrow 14, 12px gap, title 40, 12px gap, description 56, 12px gap, meta 18, 12px gap, ingredients 108, 12px gap, `StepOutline` 124.
+- Inside the text column: eyebrow 14, 12px gap, title 40, 12px gap, description 56, 12px gap, meta row 24, 12px gap, ingredients 109, 12px gap, `StepOutline` 124.
 - `IngredientList` may use `Columns=Two` when the ingredient count fills the width; the default is `One` unless content proves otherwise.
 
 ### Image contract
@@ -239,6 +288,7 @@ While recipes or the meal are loading, keep the page shell and the serve-time fi
 | Generate (tablet/desktop) | `Button` Hierarchy=Primary, State=Default/Disabled |
 | Recipe | `RecipeSection` Layout=Stacked/Split/Wide, Image=Present/Absent |
 | Recipe image | `ImagePlaceholder` State=Empty/Image/Loading/Failed |
+| Measurement system | `MeasurementTag` System=Metric/Imperial |
 | Ingredients | `IngredientList` Columns=One/Two |
 | Step summary | `StepOutline` Density=Compact/Default |
 | Broken recipe | `ErrorState` Kind=MissingRecipe/InvalidRecipe |

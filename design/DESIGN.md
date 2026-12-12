@@ -141,7 +141,7 @@ No other families or weights. Headings stay Light and uppercase; hierarchy comes
 - Clock times use tabular alignment where the implementation supports it; do not letter-space them.
 - Numeric counts, units, times, resource names, and status labels are always real content. Lorem ipsum appears only in prose paragraphs.
 - On mobile, the meal title uses `type.h1`; tablet uses `type.display.sm`; desktop uses `type.display.lg`. Recipe titles use `type.h2` at every breakpoint.
-- Line length: prose is capped at 620px (`size.measure`); the plan page is not prose-led and uses the full column.
+- Line length: prose is capped at 620px (`size.measure.width`); the plan page is not prose-led and uses the full column.
 
 ## Layout
 
@@ -204,18 +204,19 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 | `ImagePlaceholder` | State | Empty, Image, Loading, Failed | 320×240 | Fixed image slot that accepts a real photo |
 | `PlanStatus` | State | BeforeStart, InProgress, BehindSchedule, Complete | 113×28 | Text status with dot |
 | `NextAction` | — | — | 320×20 | One upcoming action row |
-| `NowAction` | State | Active, Ready, Overdue | 320×124 | Current action block |
-| `TimelineBar` | State | Upcoming, Active, Complete, Overdue | 120×28 | One scheduled action bar |
-| `ActionRow` | State | Unchecked, Active, Ready, Overdue, Checked | 360×40 | One action inside a step |
+| `NowAction` | State | Active, Ready, Overdue, CheckDoneness | 320×112–124 | Current action block |
+| `TimelineBar` | State | Upcoming, Active, Complete, Overdue | 120×28 | One scheduled action bar; estimated bars show a `~` mark |
+| `ActionRow` | State | Unchecked, Active, Ready, Overdue, CheckDoneness, Checked | 360×40–80 | One action inside a step, with an optional criterion line |
 | `StepRow` | State | Collapsed, Expanded, ActiveCollapsed, ActiveExpanded, Complete, Partial | 400×78 | Step header and disclosure |
 | `TimelineLane` | State | Idle, Active, Complete | 640×40 | One resource lane |
-| `IngredientList` | Columns | One, Two | 360×108 | Ingredient quantity/name pairs |
+| `IngredientList` | Columns | One, Two | 360×109 | Ingredient quantity/name pairs, fixed amount column |
+| `MeasurementTag` | System | Metric, Imperial | 56–66×24 | Recipe measurement-system tag; width follows the label |
 | `NowLine` | — | — | 2×160 | Vertical clock marker |
 | `ErrorState` | Kind | MissingRecipe, InvalidRecipe | 360×134 | Recipe or field-level error block |
-| `StepOutline` | Density | Compact, Default | 360×62 | Read-only step summary |
-| `NowPanel` | Mode, State | Compact/Full × Waiting/Active/Multiple/Complete | 390×72 compact; 390×305 full active | Current/next/complete panel |
+| `StepOutline` | Density | Compact, Default | 360×62 | Read-only step summary; 64px number column |
+| `NowPanel` | Mode, State | Compact/Full × Waiting/Active/Overdue/CheckDoneness/Multiple/Complete | 390 wide, 72–98 high compact; 280/360 full, height content-driven | Current/next/complete panel |
 | `InfeasibleNotice` | — | — | 390×211 | Conflict notice with recovery actions |
-| `RecipeSection` | Layout, Image | Stacked/Split/Wide × Present/Absent | 358×760 | Repeatable recipe block |
+| `RecipeSection` | Layout, Image | Stacked/Split/Wide × Present/Absent | 358×767 | Repeatable recipe block |
 
 `RecipeSection` variants:
 
@@ -223,6 +224,9 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 - **Split** — tablet; image left, content right; 280×210 image slot.
 - **Wide** — desktop; image left, content right; 420×315 image slot.
 - **Image=Absent** removes the image slot and reflows content; it does not leave a gap.
+- The recipe meta row carries `MeasurementTag` at its end; the tag is recipe data and never appears on the plan page.
+- `ActionRow` has a `detail` slot below its head. The slot is hidden by default (fixed actions) and shown for estimated actions, where it holds the criterion sentence. It is content-driven, not a variant axis: an estimated row keeps the same checkbox, name, and meta geometry and is taller only because the criterion line is present.
+- `TimelineBar` has a `mark` text child (`~`). It is hidden by default and shown per instance for estimated bars; it is not a variant axis.
 
 ### Composition rules
 
@@ -239,6 +243,8 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 See [`pages/meal.md`](pages/meal.md).
 
 - Editorial header, serve-time field, and a repeatable recipe collection.
+- Each recipe meta ends with a `MeasurementTag` (`Metric`/`Imperial`); it is the only place the tag appears.
+- Ingredient rows use a fixed 64px amount column, natural count units, an empty amount for `to-taste`, and an inline `(optional)` marker. The step outline reuses the same 64px numeric column, so step titles start at the same x as ingredient names.
 - Mobile: sticky bottom action bar; the generate action appears only there. Tablet and desktop: generate action in the header.
 - The image placeholder is a plain labeled block with corner marks. A real photo drops into the identical slot dimensions; no illustration, no overlay text beyond the label.
 - Image slot dimensions: mobile 358×260, tablet Split 280×210, desktop Wide 420×315.
@@ -249,18 +255,20 @@ See [`pages/plan.md`](pages/plan.md).
 
 - Glance-first: the now panel answers "what do I do now", the timeline answers "what is happening", and the steps answer "what comes next".
 - Mobile: compact sticky now panel, horizontally scrollable timeline, steps below.
+- Estimated actions show `About`, a criterion line, and a `~` mark on their timeline bar; past their planned end they become Check doneness rather than overdue.
 - Tablet and desktop: two-column workspace with a sticky right rail for the full now panel, reset, and plan details.
-- Five states: before start, in progress, behind schedule, complete, infeasible.
+- Five states: before start, in progress (including check doneness), behind schedule, complete, infeasible.
 
 ## Content rules
 
 - Lorem ipsum is allowed only in prose: recipe descriptions, step descriptions, and descriptive panel copy.
 - Interface labels, counts, units, clock times, resource names, and state labels are real. Never replace a number or a unit with lorem ipsum.
 - Use the glossary vocabulary: meal, recipe, component, step, action, resource, serve time, plan, execution. Avoid "menu", "task", "schedule", and "session" in interface copy.
-- Times are 24-hour `HH:MM` clock values. Durations use `X min`, `X h`, or `X h Y min`.
+- Times are 24-hour `HH:MM` clock values. Durations use `X min`, `X h`, or `X h Y min`. Estimated durations read `About X min`; estimated actions also carry their criterion sentence in the step and panel.
+- Units follow the recipe's measurement system, shown as a `MeasurementTag`: metric `mg`, `g`, `kg`, `ml`, `l`; imperial `oz`, `lb`, `fl oz`, `cup`, `tbsp`, `tsp`. Counts are shared across systems: `piece`, `clove`, `slice`, `sprig`, `bunch`, `handful`, `pinch`, `to-taste`. Count labels are pluralised (`1 clove` / `2 cloves`); abbreviations are never pluralised.
 - Counts are written as numerals with a space and a real noun: `3 recipes`, `4 servings`, `4 steps`, `3 components`. The meal header line is the one verb form: `Serves 4 · 3 recipes` (and `Serves 4` in the topbar); count lists such as the sticky summary use the noun form.
 - State labels are sentences or title case as designed: `In progress`, `Behind schedule`, `Complete`, `Starts 18:00`, `Overdue by 2 min`.
-- No icons. Resource and status indicators are text-only; the only non-text marks are the 6px status dot, the 2px now line, and image-slot corner marks.
+- No icons. Resource and status indicators are text-only; the only non-text marks are the 6px status dot, the 2px now line, image-slot corner marks, and the `~` on an estimated timeline bar.
 - No dark mode. No theme switcher. No decorative illustration.
 
 ## Accessibility
@@ -269,8 +277,8 @@ See [`pages/plan.md`](pages/plan.md).
 - Interactive targets are at least 44×44 on touch breakpoints; the 48px control height is the default.
 - Focus is a 2px Tangerine 500 ring or border (`color.border.focus`), visible on cream and floral surfaces, and never removed without an equivalent.
 - State never relies on color alone: labels, text weight, and position carry the same information.
-- The now line, active bar, and active step border are non-text indicators; their contrast against the adjacent surface is at least 3:1.
-- The mobile sticky generate bar and now panel must not cover the focused element; content scrolls with sufficient bottom inset (88px for the meal bar, 72px for the plan now panel).
+- The now line, active bar, and active step border are non-text indicators; their contrast against the adjacent surface is at least 3:1. The `~` on an estimated bar is a decorative mark, redundant with the `About` label and the criterion; it is never the only cue. Its pairs are `mark-muted` `#71685D` on Upcoming `#D4CDBB` (3.45:1) and `mark` `#FDFAF3` on Active, Complete, and Overdue (4.1:1, 3.94:1, 5.23:1).
+- The mobile sticky generate bar and now panel must not cover the focused element; content scrolls with sufficient bottom inset (88px for the meal bar, 72–98px for the plan now panel).
 - The timeline is horizontally scrollable on mobile; provide a visible "Jump to now" control only when the track overflows.
 - Images have a fixed slot and descriptive alt text supplied by content; the placeholder label is not a substitute for alt text.
 
@@ -286,13 +294,32 @@ See [`pages/plan.md`](pages/plan.md).
 
 Restore points in the file history:
 
+- `before recipe schema v2 design`
 - `before malagueta 0.1.0 design system`
 - `before components — atoms`
 - `before copy and layout fixes`
 
+### Recipe schema v2 — required Penpot changes
+
+Every change this revision needs, in one list:
+
+| Asset | Change |
+| --- | --- |
+| `MeasurementTag` | New atom, `System=Metric, Imperial` |
+| `RecipeSection` | `meta-row` after the description, carrying the tag; all six variants |
+| `IngredientList` | Fixed 64px amount column, name fills; optional and `to-taste` content |
+| `StepOutline` | Number column uses the same 64px numeric width; step titles align with ingredient names |
+| `ActionRow` | Hidden `detail`/`criterion` slot; new `State=CheckDoneness` |
+| `TimelineBar` | Hidden `mark` child (`~`); no new variant axis |
+| `NowAction` | New `State=CheckDoneness` |
+| `NowPanel` | New `CheckDoneness` state in both modes; compact criterion line |
+| Tokens | `size.tag.height`, `size.numeric.column.width`, `outline.number-width`, `measurement-tag.*`, `ingredient.amount-width`, `ingredient.optional`, `timeline.estimate.mark*` |
+| Frames | Meal: content only. Plan: `Plan / Mobile / In progress` gains an estimated action and `Plan / Mobile / Check doneness` is new |
+| Exports | All 18 frames re-rendered |
+
 ## Exports
 
-All 17 frames are exported as 2× PNG in [`pages/exports/`](pages/exports/). Penpot remains the executable source; the PNGs are the review and handoff reference.
+All 18 frames are exported as 2× PNG in [`pages/exports/`](pages/exports/). Penpot remains the executable source; the PNGs are the review and handoff reference.
 
 | Page | State | Mobile | Tablet | Desktop |
 | --- | --- | --- | --- | --- |
@@ -302,6 +329,7 @@ All 17 frames are exported as 2× PNG in [`pages/exports/`](pages/exports/). Pen
 | Meal | Recipe error | `meal-mobile-recipe-error` | — | — |
 | Plan | Before start | `plan-mobile-before-start` | `plan-tablet-before-start` | — |
 | Plan | In progress | `plan-mobile-in-progress` | `plan-tablet-in-progress` | `plan-desktop-in-progress` |
+| Plan | Check doneness | `plan-mobile-check-doneness` | — | — |
 | Plan | Behind schedule | `plan-mobile-behind-schedule` | — | `plan-desktop-behind-schedule` |
 | Plan | Complete | `plan-mobile-complete` | — | `plan-desktop-complete` |
 | Plan | Infeasible | `plan-mobile-infeasible` | `plan-tablet-infeasible` | — |
@@ -311,6 +339,7 @@ Each name exists with a `.png` extension. PNGs are rendered from Penpot's SVG ou
 ## Governance
 
 - Tokens follow `primitives → semantic → components`. Component tokens reference semantic tokens; semantic tokens reference primitives. Do not bind a primitive directly to an established component.
+- Sizes follow the same hierarchy: primitive `size.<value>` is a raw pixel scale, semantic `size.<role>` names the role, and component tokens reference the semantic token. Never bind a primitive `size.*` value to a component or give a primitive a role name.
 - New components or tokens require the design-system approval gate in [`AGENTS.md`](AGENTS.md) before creation.
 - Page changes require the page-design approval gate.
 - Do not detach component instances on page frames. Do not duplicate a library component onto a page.
@@ -436,22 +465,20 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 
 | Token | Value |
 | --- | --- |
-| `size.touch` | 44 |
-| `size.control` | 48 |
-| `size.input` | 48 |
-| `size.page-max` | 1280 |
-| `size.rail` | 360 |
-| `size.measure` | 620 |
-| `size.timeline-lane` | 40 |
-| `size.timeline-bar` | 28 |
-| `size.timeline-axis` | 32 |
-| `size.timeline-label` | 96 |
-| `size.checkbox` | 24 |
-| `size.topbar` | 64 |
-| `size.now-compact` | 72 |
-| `size.dot` | 6 |
-| `size.status` | 28 |
-| `size.line` | 2 |
+| `size.2` | 2 |
+| `size.6` | 6 |
+| `size.24` | 24 |
+| `size.28` | 28 |
+| `size.32` | 32 |
+| `size.40` | 40 |
+| `size.44` | 44 |
+| `size.48` | 48 |
+| `size.64` | 64 |
+| `size.72` | 72 |
+| `size.96` | 96 |
+| `size.360` | 360 |
+| `size.620` | 620 |
+| `size.1280` | 1280 |
 
 ### Semantic tokens
 
@@ -515,6 +542,29 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `radius.card` | `radius.8` | 8 |
 | `radius.pill` | `radius.999` | 999 |
 
+#### Sizing
+
+| Token | Reference | Resolved |
+| --- | --- | --- |
+| `size.indicator.line` | `size.2` | 2 |
+| `size.indicator.dot` | `size.6` | 6 |
+| `size.checkbox.size` | `size.24` | 24 |
+| `size.tag.height` | `size.24` | 24 |
+| `size.bar.height` | `size.28` | 28 |
+| `size.status.height` | `size.28` | 28 |
+| `size.timeline.axis.width` | `size.32` | 32 |
+| `size.lane.height` | `size.40` | 40 |
+| `size.target.min` | `size.44` | 44 |
+| `size.control.height` | `size.48` | 48 |
+| `size.input.height` | `size.48` | 48 |
+| `size.topbar.height` | `size.64` | 64 |
+| `size.numeric.column.width` | `size.64` | 64 |
+| `size.now-panel.compact.height` | `size.72` | 72 |
+| `size.timeline.label.width` | `size.96` | 96 |
+| `size.rail.width` | `size.360` | 360 |
+| `size.measure.width` | `size.620` | 620 |
+| `size.page.max.width` | `size.1280` | 1280 |
+
 #### Elevation
 
 | Token | Value |
@@ -562,7 +612,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `button.radius` | `radius.control` | 4 |
 | `button.padding-x` | `spacing.20` | 20 |
 | `button.padding-y` | `spacing.12` | 12 |
-| `button.height` | `size.control` | 48 |
+| `button.height` | `size.control.height` | 48 |
 | `button.gap` | `spacing.8` | 8 |
 | `button.secondary.bg-hover` | `color.bg.hover` | #E8E1CE |
 | `button.secondary.bg-pressed` | `color.bg.pressed` | #D4CDBB |
@@ -581,7 +631,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `field.border-error` | `color.attention.urgent` | #B8422A |
 | `field.radius` | `radius.control` | 4 |
 | `field.padding-x` | `spacing.12` | 12 |
-| `field.height` | `size.input` | 48 |
+| `field.height` | `size.input.height` | 48 |
 | `field.label` | `color.text.primary` | #362B24 |
 | `field.helper` | `color.text.secondary` | #71685D |
 | `field.error` | `color.attention.urgent` | #B8422A |
@@ -593,7 +643,7 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `checkbox.size` | `size.checkbox` | 24 |
+| `checkbox.size` | `size.checkbox.size` | 24 |
 | `checkbox.radius` | `radius.4` | 4 |
 | `checkbox.bg` | `color.bg.surface` | #FDFAF3 |
 | `checkbox.border` | `color.border.strong` | #857C70 |
@@ -627,8 +677,8 @@ Each component token references a semantic token; the resolved value is shown fo
 | `status.dot.complete` | `color.decorative.positive` | #569456 |
 | `status.dot.attention` | `color.attention.urgent` | #B8422A |
 | `status.radius` | `radius.pill` | 999 |
-| `status.dot.size` | `size.dot` | 6 |
-| `status.height` | `size.status` | 28 |
+| `status.dot.size` | `size.indicator.dot` | 6 |
+| `status.height` | `size.status.height` | 28 |
 | `status.padding-x` | `spacing.12` | 12 |
 | `status.padding-y` | `spacing.4` | 4 |
 | `status.gap` | `spacing.8` | 8 |
@@ -648,7 +698,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `now.action.title` | `color.text.primary` | #362B24 |
 | `now.action.meta` | `color.text.secondary` | #71685D |
 | `now.timer` | `color.text.primary` | #362B24 |
-| `now.compact.height` | `size.now-compact` | 72 |
+| `now.compact.height` | `size.now-panel.compact.height` | 72 |
 | `now.panel.divider` | `color.border.subtle` | #D4CDBB |
 
 #### `next.*`
@@ -661,11 +711,13 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `timeline.lane.height` | `size.timeline-lane` | 40 |
-| `timeline.bar.height` | `size.timeline-bar` | 28 |
+| `timeline.lane.height` | `size.lane.height` | 40 |
+| `timeline.bar.height` | `size.bar.height` | 28 |
 | `timeline.bar.radius` | `radius.4` | 4 |
-| `timeline.axis.width` | `size.timeline-axis` | 32 |
-| `timeline.label.width` | `size.timeline-label` | 96 |
+| `timeline.estimate.mark` | `color.text.on-accent` | #FDFAF3 |
+| `timeline.estimate.mark-muted` | `color.text.secondary` | #71685D |
+| `timeline.axis.width` | `size.timeline.axis.width` | 32 |
+| `timeline.label.width` | `size.timeline.label.width` | 96 |
 | `timeline.grid` | `color.timeline.grid` | #D4CDBB |
 | `timeline.bar.upcoming` | `color.timeline.bar.upcoming` | #D4CDBB |
 | `timeline.bar.active` | `color.timeline.bar.active` | #D64B30 |
@@ -710,7 +762,20 @@ Each component token references a semantic token; the resolved value is shown fo
 | `ingredient.text` | `color.text.primary` | #362B24 |
 | `ingredient.amount` | `color.text.secondary` | #71685D |
 | `ingredient.gap` | `spacing.8` | 8 |
-| `ingredient.row-gap` | `spacing.4` | 4 |
+| `ingredient.row-gap` | `stack.xs` | 4 |
+| `ingredient.amount-width` | `size.numeric.column.width` | 64 |
+| `ingredient.optional` | `color.text.secondary` | #71685D |
+
+#### `measurement-tag.*`
+
+| Token | Reference | Resolved |
+| --- | --- | --- |
+| `measurement-tag.bg` | `color.bg.inset` | #F2EBD8 |
+| `measurement-tag.text` | `color.text.secondary` | #71685D |
+| `measurement-tag.radius` | `radius.pill` | 999 |
+| `measurement-tag.height` | `size.tag.height` | 24 |
+| `measurement-tag.padding-x` | `inset.sm` | 8 |
+| `measurement-tag.padding-y` | `inset.xs` | 4 |
 
 #### `outline.*`
 
@@ -720,6 +785,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `outline.meta` | `color.text.secondary` | #71685D |
 | `outline.gap` | `spacing.8` | 8 |
 | `outline.number` | `color.text.secondary` | #71685D |
+| `outline.number-width` | `size.numeric.column.width` | 64 |
 
 #### `recipe.*`
 
@@ -737,7 +803,7 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `topbar.height` | `size.topbar` | 64 |
+| `topbar.height` | `size.topbar.height` | 64 |
 | `topbar.bg` | `color.bg.app` | #FCF5E1 |
 | `topbar.border` | `color.border.subtle` | #D4CDBB |
 | `topbar.wordmark` | `color.text.primary` | #362B24 |
@@ -769,6 +835,6 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `nowline.width` | `size.line` | 2 |
+| `nowline.width` | `size.indicator.line` | 2 |
 | `nowline.color` | `color.attention.now` | #D64B30 |
 

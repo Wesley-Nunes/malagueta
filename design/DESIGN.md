@@ -213,7 +213,7 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 | `MeasurementTag` | System | Metric, Imperial | 56–66×24 | Recipe measurement-system tag; width follows the label |
 | `NowLine` | — | — | 2×160 | Vertical clock marker |
 | `ErrorState` | Kind | MissingRecipe, InvalidRecipe | 360×134 | Recipe or field-level error block |
-| `StepOutline` | Density | Compact, Default | 360×62 | Read-only step summary |
+| `StepOutline` | Density | Compact, Default | 360×62 | Read-only step summary; 64px number column |
 | `NowPanel` | Mode, State | Compact/Full × Waiting/Active/Overdue/CheckDoneness/Multiple/Complete | 390 wide, 72–98 high compact; 280/360 full, height content-driven | Current/next/complete panel |
 | `InfeasibleNotice` | — | — | 390×211 | Conflict notice with recovery actions |
 | `RecipeSection` | Layout, Image | Stacked/Split/Wide × Present/Absent | 358×767 | Repeatable recipe block |
@@ -244,7 +244,7 @@ See [`pages/meal.md`](pages/meal.md).
 
 - Editorial header, serve-time field, and a repeatable recipe collection.
 - Each recipe meta ends with a `MeasurementTag` (`Metric`/`Imperial`); it is the only place the tag appears.
-- Ingredient rows use a fixed 64px amount column, natural count units, an empty amount for `to-taste`, and an inline `(optional)` marker.
+- Ingredient rows use a fixed 64px amount column, natural count units, an empty amount for `to-taste`, and an inline `(optional)` marker. The step outline reuses the same 64px numeric column, so step titles start at the same x as ingredient names.
 - Mobile: sticky bottom action bar; the generate action appears only there. Tablet and desktop: generate action in the header.
 - The image placeholder is a plain labeled block with corner marks. A real photo drops into the identical slot dimensions; no illustration, no overlay text beyond the label.
 - Image slot dimensions: mobile 358×260, tablet Split 280×210, desktop Wide 420×315.
@@ -308,11 +308,12 @@ Every change this revision needs, in one list:
 | `MeasurementTag` | New atom, `System=Metric, Imperial` |
 | `RecipeSection` | `meta-row` after the description, carrying the tag; all six variants |
 | `IngredientList` | Fixed 64px amount column, name fills; optional and `to-taste` content |
+| `StepOutline` | Number column uses the same 64px numeric width; step titles align with ingredient names |
 | `ActionRow` | Hidden `detail`/`criterion` slot; new `State=CheckDoneness` |
 | `TimelineBar` | Hidden `mark` child (`~`); no new variant axis |
 | `NowAction` | New `State=CheckDoneness` |
 | `NowPanel` | New `CheckDoneness` state in both modes; compact criterion line |
-| Tokens | `size.tag.height`, `size.ingredient.amount-column`, `measurement-tag.*`, `ingredient.amount-width`, `ingredient.optional`, `timeline.estimate.mark*` |
+| Tokens | `size.tag.height`, `size.numeric.column.width`, `outline.number-width`, `measurement-tag.*`, `ingredient.amount-width`, `ingredient.optional`, `timeline.estimate.mark*` |
 | Frames | Meal: content only. Plan: `Plan / Mobile / In progress` gains an estimated action and `Plan / Mobile / Check doneness` is new |
 | Exports | All 18 frames re-rendered |
 
@@ -557,7 +558,7 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `size.control.height` | `size.48` | 48 |
 | `size.input.height` | `size.48` | 48 |
 | `size.topbar.height` | `size.64` | 64 |
-| `size.ingredient.amount-column` | `size.64` | 64 |
+| `size.numeric.column.width` | `size.64` | 64 |
 | `size.now-panel.compact.height` | `size.72` | 72 |
 | `size.timeline.label.width` | `size.96` | 96 |
 | `size.rail.width` | `size.360` | 360 |
@@ -762,7 +763,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `ingredient.amount` | `color.text.secondary` | #71685D |
 | `ingredient.gap` | `spacing.8` | 8 |
 | `ingredient.row-gap` | `stack.xs` | 4 |
-| `ingredient.amount-width` | `size.ingredient.amount-column` | 64 |
+| `ingredient.amount-width` | `size.numeric.column.width` | 64 |
 | `ingredient.optional` | `color.text.secondary` | #71685D |
 
 #### `measurement-tag.*`
@@ -784,6 +785,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | `outline.meta` | `color.text.secondary` | #71685D |
 | `outline.gap` | `spacing.8` | 8 |
 | `outline.number` | `color.text.secondary` | #71685D |
+| `outline.number-width` | `size.numeric.column.width` | 64 |
 
 #### `recipe.*`
 

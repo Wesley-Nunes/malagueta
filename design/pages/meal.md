@@ -130,7 +130,7 @@ Order inside a `RecipeSection` (`Layout=Stacked`, `Image=Present`):
 10. 16px gap.
 11. `IngredientList` `Columns=One`: fixed 64px amount column, 8px gap, name in 16px primary; row gap 4. See [Ingredient formatting](#ingredient-formatting).
 12. 16px gap.
-13. `StepOutline` `Density=Default`: numbered read-only steps (`01`–`03`) with title and resource/duration meta. A step that contains an estimated action shows `About 25 min` instead of `25 min`.
+13. `StepOutline` `Density=Default`: numbered read-only steps (`01`–`03`) in a fixed 64px column with title and resource/duration meta. A step that contains an estimated action shows `About 25 min` instead of `25 min`.
 
 A two-line title produces a 767px section; a one-line title produces 733px. The layout is content-driven, not fixed height.
 
@@ -156,7 +156,7 @@ Ingredient rows are a two-column grid, identical in `Columns=One` and `Columns=T
 
 Rules:
 
-- The amount column is always 64px, including rows without an amount. The name column therefore starts at the same x in every row.
+- The amount column is always 64px, including rows without an amount. The name column therefore starts at the same x in every row. The `StepOutline` number column uses the same 64px width, so step titles start at the same x as ingredient names.
 - The amount is the formatted quantity plus its unit: `800 g`, `30 ml`, `2 cloves`, `3 slices`.
 - Unit display forms are pluralised (`1 clove` / `2 cloves`, `1 slice` / `2 slices`, `1 cup` / `1.5 cups`); abbreviations never change (`mg`, `g`, `kg`, `ml`, `l`, `fl oz`, `tbsp`, `tsp`). Count units are shared across measurement systems: `piece`, `clove`, `slice`, `sprig`, `bunch`, `handful`, `pinch`, `to-taste`.
 - `piece` is never written: the row shows `1` and the ingredient name (`Lemon`), so `1 Lemon` reads correctly. Other count units keep their noun (`2 cloves`, `3 slices`).
@@ -179,6 +179,7 @@ Example row set:
 The version 2 fields produce labels of very different lengths. These are the review checks; the rules above define the values, this list defines what to inspect on the frames:
 
 - Open `Meal / Desktop / Default` and the `IngredientList` variants: the amount column edge is one vertical line across `800 g`, `2 cloves`, `3 slices`, and the empty `to-taste` row, and the name column starts at the same x in every row.
+- In `StepOutline`, the `01`–`03` number column is the same 64px as the amount column, so step titles start on the ingredient-name line.
 - Rows keep a regular rhythm; a wrapping name grows its row without moving the column or truncating text.
 - The `(optional)` marker and `MeasurementTag` read as quiet text and an inset pill, not as badges: the only colour in the row is primary or secondary text, and the name is the strongest element.
 

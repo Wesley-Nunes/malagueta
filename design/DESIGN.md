@@ -338,7 +338,7 @@ Each name exists with a `.png` extension. PNGs are rendered from Penpot's SVG ou
 ## Governance
 
 - Tokens follow `primitives → semantic → components`. Component tokens reference semantic tokens; semantic tokens reference primitives. Do not bind a primitive directly to an established component.
-- Size is the one exception: there is no semantic dimension layer yet, so component size tokens (`checkbox.size`, `measurement-tag.height`, `ingredient.amount-width`) reference primitive `size.*` tokens. Spacing and colour have no such exception. Propose a semantic size layer before adding more size tokens.
+- Size is an open hierarchy item: there is no semantic dimension layer yet, so component size tokens (`checkbox.size`, `measurement-tag.height`, `ingredient.amount-width`) use primitive `size.*` tokens, as the pre-existing components already do. Propose a semantic size layer before adding more size tokens; until then the exception is limited to size.
 - New components or tokens require the design-system approval gate in [`AGENTS.md`](AGENTS.md) before creation.
 - Page changes require the page-design approval gate.
 - Do not detach component instances on page frames. Do not duplicate a library component onto a page.
@@ -741,7 +741,7 @@ Each component token references a semantic token; the resolved value is shown fo
 | --- | --- | --- |
 | `ingredient.text` | `color.text.primary` | #362B24 |
 | `ingredient.amount` | `color.text.secondary` | #71685D |
-| `ingredient.gap` | `stack.sm` | 8 |
+| `ingredient.gap` | `spacing.8` | 8 |
 | `ingredient.row-gap` | `stack.xs` | 4 |
 | `ingredient.amount-width` | `size.ingredient-amount` | 64 |
 | `ingredient.optional` | `color.text.secondary` | #71685D |

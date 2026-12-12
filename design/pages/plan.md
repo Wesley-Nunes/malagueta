@@ -186,7 +186,7 @@ The step list is the only place where actions are completed.
 - Surface `color.bg.surface`, 1px `color.border.subtle`, radius 8, no shadow.
 - Padding 16px. Collapsed height 78px. Expanded height is content-driven:
   - 276px reference when the description wraps to three lines and one estimated action row is open (tablet).
-  - 214px reference when the description is hidden and one estimated action row is expanded (mobile Check doneness frame).
+  - 214px reference when the description is hidden and one estimated action row is expanded (mobile In progress and Check doneness frames).
   - 228px reference when it wraps to one line (desktop).
   - The row grows with its description and action rows; it never clips.
 - Active row border is 2px `color.attention.now` (`#D64B30`). All other rows use the 1px subtle border.
@@ -200,7 +200,7 @@ The step list is the only place where actions are completed.
 | Collapsed | `3 actions · 18 min` | `Details` | Hidden |
 | Active collapsed | `1 of 2 done · 8 min left` | `Details` | Hidden |
 | Active expanded | `1 of 2 done · 8 min left` | `Hide` | Description + action rows |
-| Active expanded, estimated | `1 of 2 done · About 8 min left` (or `1 of 2 done · check doneness` once past the planned end) | `Hide` | Description + action rows, criterion visible |
+| Active expanded, estimated | `1 of 2 done · About 8 min left` (or `1 of 2 done · Check doneness` once past the planned end) | `Hide` | Description + action rows, criterion visible |
 | Complete | `Done · 18 min` | `Details` | Hidden |
 | Partial | `2 of 3 done` | `Details` | Hidden; not rendered in 0.1.0 |
 
@@ -331,7 +331,7 @@ Rows are 26px apart. Labels and values are 13/400; labels secondary, values prim
 - The promoted action is estimated and past its planned end, still unchecked. The plan is not overdue: there is no `Overdue` copy, no urgent name colour, and the status stays `In progress`.
 - Compact copy: eyebrow `CHECK DONENESS`, no timer, title `Baste the fish`, meta `Check doneness`, criterion `Until the flesh flakes and the centre is just done` as the third line. The panel is 92px so the criterion is never clipped; the steps start below its real height.
 - Full copy: eyebrow `CHECK DONENESS`, `In progress` pill, title `Baste the fish`, meta `Check doneness · Oven`, criterion in the instruction slot, then `UPCOMING` with the next three actions.
-- Step: `02 Bake the fish` ActiveExpanded, meta `1 of 2 done · check doneness`, description hidden to protect the glance, one checked action and one `Check doneness` row. The row keeps the checkbox and the action name, shows `Check doneness` in the meta and the criterion below; it never shows an overtime counter.
+- Step: `02 Bake the fish` ActiveExpanded, meta `1 of 2 done · Check doneness`, description hidden to protect the glance, one checked action and one `Check doneness` row. The row keeps the checkbox and the action name, shows `Check doneness` in the meta and the criterion below; it never shows an overtime counter.
 - Timeline: the estimated bar is still Active (tangerine) with the `~` mark; the now line has passed the bar's right edge. The bar is not repainted Overdue.
 - Checking `Check doneness` completes the action, ends the estimated bar at the check time, and promotes the next action exactly as in In progress.
 

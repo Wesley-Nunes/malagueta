@@ -49,7 +49,7 @@ The `Check doneness` frame is only on mobile: the compact panel is the only surf
 ### Mobile — 390px
 
 - Page gutter 16px, content width 358px.
-- The compact now panel is sticky at y=64, directly below the topbar, 390 wide. Page content scrolls beneath it. Height is content-driven: 72px in Waiting and Complete, 76px in Active and Overdue, 98px when a criterion line is present, and 92px in Check doneness. The panel keeps its position and the content below starts after its real height.
+- The compact now panel is sticky at y=64, directly below the topbar, 390 wide. Page content scrolls beneath it. Height is content-driven: 72px in Waiting and Complete, 76px in Active and Overdue, 98px for an active estimated action (timer row plus criterion), and 92px in Check doneness (no timer row, criterion only). The panel keeps its position and the content below starts after its real height.
 - Content order and positions from the top of the page (In progress reference, panel 98px):
   - Eyebrow `PLAN` at y=174; `PlanStatus` pill immediately to its right at y=168.
   - Meal name at y=200, `type.h1`, uppercase.
@@ -286,7 +286,7 @@ The panel always has a surface fill, 1px subtle border, radius 8, and the single
 
 - **Timer format:** remaining time is `M:SS` (`8:00`); the waiting countdown is `in N min`; overtime is `+M:SS` (`+2:00`). The countdown and the compact time are 16/500 primary; the full panel shows 28/500 primary for Active and Overdue and the serve time for Complete. The full waiting panel has no countdown: the `PlanStatus` pill beside `PLAN` already states when the plan starts.
 - **Instruction:** the full Active and Overdue panels show one short instruction (16/24 secondary). It is the "look" cue for the current action; for an estimated action the instruction *is* the criterion. Check doneness uses the same slot for the criterion. Lorem ipsum is allowed here only.
-- **Check doneness:** the panel promotes the estimated action once its planned end has passed. It shows no timer and no overtime count: the criterion is the instruction, and the cook decides when the action is done. The compact panel grows to 92–98px so the criterion sits as a third line; the full panel uses its existing instruction slot. The title stays the action name, so the panel still says what is being checked. The status stays `In progress`; this state never becomes Overdue or Behind schedule by itself.
+- **Check doneness:** the panel promotes the estimated action once its planned end has passed. It shows no timer and no overtime count: the criterion is the instruction, and the cook decides when the action is done. The compact panel grows to 92px (it has no timer row; an active estimated action with a timer is 98px) so the criterion sits as a third line; the full panel uses its existing instruction slot. The title stays the action name, so the panel still says what is being checked. The status stays `In progress`; this state never becomes Overdue or Behind schedule by itself.
 - **Upcoming:** rows of clock time (13/500), action name (13/400), duration (13/400 secondary). The active action is not repeated in the list. A duration of `—` is used only for `Serve` and other zero-duration actions.
 - **Compact action:** `Open` scrolls to and expands the matching step. On Complete, the action is `View meal` and navigates to `/meals/[slug]`.
 - **Completion note (full):** `All actions are done. The timeline and steps stay available below.` in 13/400 secondary.

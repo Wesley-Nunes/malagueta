@@ -1,5 +1,6 @@
 import {
   RESOURCE_CAPACITY,
+  resourceCapacityError,
   type Action,
   type Component,
   type DurationKind,
@@ -47,44 +48,90 @@ export type GeneratePlanInput = {
   capacities?: ResourceCapacities;
 };
 
-type ActionLocation = {
-  action: Action;
-  component: Component;
-  step: Step;
-  order: number;
-};
-
 type Placement = {
   start: Date;
   end: Date;
 };
 
+type ActionLocation = {
+  action: Action;
+  component: Component;
+  step: Step;
+};
+
+type ActionNode = {
+  location: ActionLocation;
+  dependencies: ActionNode[];
+  dependents: ActionNode[];
+  unplacedDependents: number;
+  placement?: Placement;
+};
+
+function collectNodes(recipe: Recipe): ActionNode[] {
+  const nodes: ActionNode[] = [];
+
+  for (const component of recipe.components) {
+    for (const step of component.steps) {
+      for (const action of step.actions) {
+        nodes.push({
+          location: { action, component, step },
+          dependencies: [],
+          dependents: [],
+          unplacedDependents: 0,
+        });
+      }
+    }
+  }
+
+  return nodes;
+}
+
+function linkDependencies(nodes: ActionNode[]): void {
+  const nodesById = new Map(
+    nodes.map((node) => [node.location.action.id, node]),
+  );
+
+  for (const node of nodes) {
+    for (const dependencyId of new Set(node.location.action.dependsOn)) {
+      const dependency = nodesById.get(dependencyId);
+
+      if (dependency === undefined) {
+        continue;
+      }
+
+      node.dependencies.push(dependency);
+      dependency.dependents.push(node);
+      dependency.unplacedDependents += 1;
+    }
+  }
+}
+
 function overlaps(
   placement: Placement,
-  start: number,
-  end: number,
+  startMs: number,
+  endMs: number,
 ): boolean {
-  return placement.start.getTime() < end && start < placement.end.getTime();
+  return placement.start.getTime() < endMs && startMs < placement.end.getTime();
 }
 
 function hasCapacity(
   action: Action,
-  locations: Map<string, ActionLocation>,
-  placements: Map<string, Placement>,
-  start: number,
-  end: number,
+  nodes: ActionNode[],
+  startMs: number,
+  endMs: number,
   capacities: ResourceCapacities,
 ): boolean {
   for (const demand of action.resources) {
     let used = 0;
 
-    for (const [placedId, placement] of placements) {
-      if (!overlaps(placement, start, end)) {
+    for (const node of nodes) {
+      const placement = node.placement;
+
+      if (placement === undefined || !overlaps(placement, startMs, endMs)) {
         continue;
       }
 
-      const placedAction = locations.get(placedId)?.action;
-      const placedDemand = placedAction?.resources.find(
+      const placedDemand = node.location.action.resources.find(
         (candidate) => candidate.resource === demand.resource,
       );
 
@@ -102,181 +149,113 @@ function hasCapacity(
 }
 
 function assertDemandsFit(
-  locations: Map<string, ActionLocation>,
-  order: string[],
+  nodes: ActionNode[],
   capacities: ResourceCapacities,
 ): void {
-  for (const actionId of order) {
-    const action = locations.get(actionId)?.action;
-
-    if (action === undefined) {
-      continue;
-    }
-
-    for (const demand of action.resources) {
+  for (const node of nodes) {
+    for (const demand of node.location.action.resources) {
       const capacity = capacities[demand.resource];
 
       if (demand.units > capacity) {
         throw new Error(
-          `Action "${action.id}" demands ${demand.units} units of "${demand.resource}", but the kitchen provides ${capacity}. Reduce the demand or split the action.`,
+          resourceCapacityError(node.location.action.id, demand, capacity),
         );
       }
     }
   }
 }
 
-function collectActions(recipe: Recipe): {
-  locations: Map<string, ActionLocation>;
-  order: string[];
-} {
-  const locations = new Map<string, ActionLocation>();
-  const order: string[] = [];
+function latestEndFor(node: ActionNode, serveTime: Date): number {
+  let latestEnd = serveTime.getTime();
 
-  for (const component of recipe.components) {
-    for (const step of component.steps) {
-      for (const action of step.actions) {
-        locations.set(action.id, {
-          action,
-          component,
-          step,
-          order: order.length,
-        });
-        order.push(action.id);
-      }
+  for (const dependent of node.dependents) {
+    const placement = dependent.placement;
+
+    if (placement !== undefined) {
+      latestEnd = Math.min(latestEnd, placement.start.getTime());
     }
   }
 
-  return { locations, order };
+  return latestEnd;
 }
 
 /**
  * Builds a plan by placing every action backwards from the serve time.
  *
- * Dependents are placed before the actions they depend on, so an action ends
- * no later than the earliest start among its dependents. Among placed
- * actions, declaration order breaks ties, which keeps the plan deterministic.
+ * An action with no unplaced dependents is placed first among those eligible,
+ * in recipe declaration order. It ends no later than the earliest start among
+ * its dependents and slides earlier until its resources have capacity, so
+ * dependencies always win over resource packing. The ordering is stable, which
+ * makes the plan deterministic.
+ *
+ * Throws when an action demands more units than the supplied capacities, which
+ * a validated recipe cannot do with the kitchen capacities it was validated
+ * against. An infeasible serve time is a typed result, not an error.
  */
 export function generatePlan(input: GeneratePlanInput): PlanResult {
   const { recipe, serveTime, capacities = RESOURCE_CAPACITY } = input;
-  const { locations, order } = collectActions(recipe);
+  const nodes = collectNodes(recipe);
 
-  assertDemandsFit(locations, order, capacities);
+  linkDependencies(nodes);
+  assertDemandsFit(nodes, capacities);
 
-  const dependents = new Map<string, Set<string>>();
-  const pendingDependents = new Map<string, number>();
+  const unplaced = new Set(nodes);
 
-  for (const actionId of order) {
-    dependents.set(actionId, new Set());
-    pendingDependents.set(actionId, 0);
-  }
-
-  for (const actionId of order) {
-    const action = locations.get(actionId)?.action;
-
-    if (action === undefined) {
-      continue;
-    }
-
-    for (const dependencyId of new Set(action.dependsOn)) {
-      dependents.get(dependencyId)?.add(actionId);
-      pendingDependents.set(
-        dependencyId,
-        (pendingDependents.get(dependencyId) ?? 0) + 1,
-      );
-    }
-  }
-
-  const placements = new Map<string, Placement>();
-  const ready = order.filter(
-    (actionId) => (pendingDependents.get(actionId) ?? 0) === 0,
-  );
-
-  while (ready.length > 0) {
-    ready.sort(
-      (left, right) =>
-        (locations.get(left)?.order ?? 0) - (locations.get(right)?.order ?? 0),
+  while (unplaced.size > 0) {
+    const node = nodes.find(
+      (candidate) =>
+        unplaced.has(candidate) && candidate.unplacedDependents === 0,
     );
 
-    const actionId = ready.shift();
-
-    if (actionId === undefined) {
-      break;
+    if (node === undefined) {
+      throw new Error(
+        "The recipe contains a dependency cycle, so no plan can be generated.",
+      );
     }
 
-    const location = locations.get(actionId);
-
-    if (location === undefined) {
-      continue;
-    }
-
-    let latestEnd = serveTime.getTime();
-
-    for (const dependentId of dependents.get(actionId) ?? []) {
-      const dependent = placements.get(dependentId);
-
-      if (dependent !== undefined) {
-        latestEnd = Math.min(latestEnd, dependent.start.getTime());
-      }
-    }
-
-    const durationMs = location.action.durationMin * MINUTE_MS;
-    let start = latestEnd - durationMs;
-    let end = start + durationMs;
+    const durationMs = node.location.action.durationMin * MINUTE_MS;
+    let startMs = latestEndFor(node, serveTime) - durationMs;
+    let endMs = startMs + durationMs;
 
     while (
-      !hasCapacity(
-        location.action,
-        locations,
-        placements,
-        start,
-        end,
-        capacities,
-      )
+      !hasCapacity(node.location.action, nodes, startMs, endMs, capacities)
     ) {
-      start -= MINUTE_MS;
-      end = start + durationMs;
+      startMs -= MINUTE_MS;
+      endMs = startMs + durationMs;
     }
 
-    placements.set(actionId, {
-      start: new Date(start),
-      end: new Date(end),
-    });
+    node.placement = { start: new Date(startMs), end: new Date(endMs) };
 
-    for (const dependencyId of new Set(location.action.dependsOn)) {
-      const remaining = (pendingDependents.get(dependencyId) ?? 1) - 1;
-      pendingDependents.set(dependencyId, remaining);
-
-      if (remaining === 0) {
-        ready.push(dependencyId);
-      }
+    for (const dependency of node.dependencies) {
+      dependency.unplacedDependents -= 1;
     }
+
+    unplaced.delete(node);
   }
 
-  const entries = order.map((actionId): PlanEntry => {
-    const location = locations.get(actionId);
-    const placement = placements.get(actionId);
+  const entries = nodes.map((node): PlanEntry => {
+    const { action, component, step } = node.location;
+    const placement = node.placement;
 
-    if (location === undefined || placement === undefined) {
-      throw new Error(`Action "${actionId}" was not placed.`);
+    if (placement === undefined) {
+      throw new Error(`Action "${action.id}" was not placed.`);
     }
 
     return {
-      actionId,
-      actionName: location.action.name,
-      instruction: location.action.instruction,
-      componentId: location.component.id,
-      componentName: location.component.name,
-      stepId: location.step.id,
-      stepName: location.step.name,
+      actionId: action.id,
+      actionName: action.name,
+      instruction: action.instruction,
+      componentId: component.id,
+      componentName: component.name,
+      stepId: step.id,
+      stepName: step.name,
       start: placement.start,
       end: placement.end,
-      durationMin: location.action.durationMin,
-      durationKind: location.action.durationKind,
-      ...(location.action.doneWhen !== undefined
-        ? { doneWhen: location.action.doneWhen }
-        : {}),
-      dependsOn: [...location.action.dependsOn],
-      resources: location.action.resources.map((demand) => ({
+      durationMin: action.durationMin,
+      durationKind: action.durationKind,
+      ...(action.doneWhen !== undefined ? { doneWhen: action.doneWhen } : {}),
+      dependsOn: [...action.dependsOn],
+      resources: action.resources.map((demand) => ({
         resource: demand.resource,
         units: demand.units,
       })),
@@ -289,12 +268,10 @@ export function generatePlan(input: GeneratePlanInput): PlanResult {
 
   if (start.getTime() < input.now.getTime()) {
     const delayMs = input.now.getTime() - start.getTime();
-    const earliestMs =
-      Math.ceil((serveTime.getTime() + delayMs) / MINUTE_MS) * MINUTE_MS;
 
     return {
       feasible: false,
-      earliestServeTime: new Date(earliestMs),
+      earliestServeTime: new Date(serveTime.getTime() + delayMs),
     };
   }
 

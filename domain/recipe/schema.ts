@@ -113,6 +113,18 @@ export const ResourceDemandSchema = z
   })
   .strict();
 
+/**
+ * The single wording for a demand that exceeds the available capacity, shared
+ * by schema validation and plan generation so the rule has one definition.
+ */
+export function resourceCapacityError(
+  actionId: string,
+  demand: ResourceDemand,
+  capacity: number,
+): string {
+  return `Action "${actionId}" demands ${demand.units} units of "${demand.resource}", but the kitchen provides ${capacity}. Reduce the demand or split the action.`;
+}
+
 export const ActionSchema = z
   .object({
     id: IdSchema,
@@ -322,7 +334,7 @@ export const RecipeSchema = z
             if (demand.units > capacity) {
               ctx.addIssue({
                 code: "custom",
-                message: `Action "${action.id}" demands ${demand.units} units of "${demand.resource}", but the kitchen provides ${capacity}. Reduce the demand or split the action.`,
+                message: resourceCapacityError(action.id, demand, capacity),
                 path: [...actionPath, "resources", demandIndex, "units"],
               });
             }

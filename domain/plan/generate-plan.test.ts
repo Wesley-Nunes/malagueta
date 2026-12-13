@@ -5,7 +5,11 @@ import {
   RecipeSchema,
   type Recipe,
 } from "../recipe/schema";
-import { makeRecipe, type ComponentInput } from "../../test/fixtures/recipe";
+import {
+  makeRecipe,
+  type ActionInput,
+  type ComponentInput,
+} from "../../test/fixtures/recipe";
 
 const at = (hours: number, minutes: number): Date =>
   new Date(2026, 11, 13, hours, minutes);
@@ -14,6 +18,12 @@ const now = at(12, 0);
 
 function recipeWith(components: ComponentInput[]): Recipe {
   return RecipeSchema.parse(makeRecipe({ components }));
+}
+
+function singleStepRecipe(actions: ActionInput[]): Recipe {
+  return recipeWith([
+    { id: "main", steps: [{ id: "step", actions }] },
+  ]);
 }
 
 function entryFor(entries: PlanEntry[], actionId: string): PlanEntry {
@@ -38,23 +48,13 @@ function planFor(recipe: Recipe, serveTime: Date) {
 
 describe("generatePlan", () => {
   it("places a dependency chain backwards from the serve time", () => {
-    const recipe = recipeWith([
+    const recipe = singleStepRecipe([
+      { id: "chop", durationMin: 5, resources: [{ resource: "cook", units: 1 }] },
       {
-        id: "main",
-        steps: [
-          {
-            id: "cook",
-            actions: [
-              { id: "chop", durationMin: 5, resources: [{ resource: "cook", units: 1 }] },
-              {
-                id: "simmer",
-                durationMin: 10,
-                dependsOn: ["chop"],
-                resources: [{ resource: "burner", units: 1 }],
-              },
-            ],
-          },
-        ],
+        id: "simmer",
+        durationMin: 10,
+        dependsOn: ["chop"],
+        resources: [{ resource: "burner", units: 1 }],
       },
     ]);
 
@@ -69,19 +69,9 @@ describe("generatePlan", () => {
   });
 
   it("serializes hands-on actions on the cook", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "prep",
-            actions: [
-              { id: "chop", durationMin: 10, resources: [{ resource: "cook", units: 1 }] },
-              { id: "stir", durationMin: 10, resources: [{ resource: "cook", units: 1 }] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "chop", durationMin: 10, resources: [{ resource: "cook", units: 1 }] },
+      { id: "stir", durationMin: 10, resources: [{ resource: "cook", units: 1 }] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -96,19 +86,9 @@ describe("generatePlan", () => {
   });
 
   it("overlaps actions that use different resources", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "cook",
-            actions: [
-              { id: "bake", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
-              { id: "boil", durationMin: 10, resources: [{ resource: "burner", units: 1 }] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "bake", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
+      { id: "boil", durationMin: 10, resources: [{ resource: "burner", units: 1 }] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -118,19 +98,9 @@ describe("generatePlan", () => {
   });
 
   it("overlaps waiting actions that declare no resource", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "wait",
-            actions: [
-              { id: "marinate", durationMin: 15, resources: [] },
-              { id: "rest", durationMin: 10, resources: [] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "marinate", durationMin: 15, resources: [] },
+      { id: "rest", durationMin: 10, resources: [] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -140,20 +110,10 @@ describe("generatePlan", () => {
   });
 
   it("allows two oven actions to overlap and serializes the third", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "bake",
-            actions: [
-              { id: "bake-fish", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
-              { id: "roast-vegetables", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
-              { id: "warm-bread", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "bake-fish", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
+      { id: "roast-vegetables", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
+      { id: "warm-bread", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -164,19 +124,9 @@ describe("generatePlan", () => {
   });
 
   it("never overlaps a two-unit oven demand with another oven action", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "bake",
-            actions: [
-              { id: "bake-fish", durationMin: 10, resources: [{ resource: "oven", units: 2 }] },
-              { id: "warm-bread", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "bake-fish", durationMin: 10, resources: [{ resource: "oven", units: 2 }] },
+      { id: "warm-bread", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -186,19 +136,9 @@ describe("generatePlan", () => {
   });
 
   it("serializes burner actions", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "cook",
-            actions: [
-              { id: "sear", durationMin: 5, resources: [{ resource: "burner", units: 1 }] },
-              { id: "simmer", durationMin: 5, resources: [{ resource: "burner", units: 1 }] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "sear", durationMin: 5, resources: [{ resource: "burner", units: 1 }] },
+      { id: "simmer", durationMin: 5, resources: [{ resource: "burner", units: 1 }] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -208,20 +148,10 @@ describe("generatePlan", () => {
   });
 
   it("serializes two marinades on the bowl while a hands-on action overlaps", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "marinate",
-            actions: [
-              { id: "marinate-fish", durationMin: 10, resources: [{ resource: "bowl", units: 1 }] },
-              { id: "marinate-chicken", durationMin: 10, resources: [{ resource: "bowl", units: 1 }] },
-              { id: "toss-salad", durationMin: 5, resources: [{ resource: "cook", units: 1 }] },
-            ],
-          },
-        ],
-      },
+    const recipe = singleStepRecipe([
+      { id: "marinate-fish", durationMin: 10, resources: [{ resource: "bowl", units: 1 }] },
+      { id: "marinate-chicken", durationMin: 10, resources: [{ resource: "bowl", units: 1 }] },
+      { id: "toss-salad", durationMin: 5, resources: [{ resource: "cook", units: 1 }] },
     ]);
 
     const plan = planFor(recipe, at(19, 0));
@@ -237,24 +167,14 @@ describe("generatePlan", () => {
   });
 
   it("keeps a dependency before its dependent even when the resource is packed", () => {
-    const recipe = recipeWith([
+    const recipe = singleStepRecipe([
+      { id: "tidy", durationMin: 30, resources: [{ resource: "cook", units: 1 }] },
+      { id: "roast", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
       {
-        id: "main",
-        steps: [
-          {
-            id: "work",
-            actions: [
-              { id: "tidy", durationMin: 30, resources: [{ resource: "cook", units: 1 }] },
-              { id: "roast", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
-              {
-                id: "assemble",
-                durationMin: 5,
-                dependsOn: ["roast"],
-                resources: [{ resource: "cook", units: 1 }],
-              },
-            ],
-          },
-        ],
+        id: "assemble",
+        durationMin: 5,
+        dependsOn: ["roast"],
+        resources: [{ resource: "cook", units: 1 }],
       },
     ]);
 
@@ -270,21 +190,11 @@ describe("generatePlan", () => {
     ).toBe(true);
   });
 
-  it("produces the same plan for the same recipe and serve time", () => {
-    const recipe = recipeWith([
-      {
-        id: "main",
-        steps: [
-          {
-            id: "work",
-            actions: [
-              { id: "first", durationMin: 7, resources: [{ resource: "cook", units: 1 }] },
-              { id: "second", durationMin: 9, resources: [{ resource: "oven", units: 1 }] },
-              { id: "third", durationMin: 4, resources: [{ resource: "bowl", units: 1 }] },
-            ],
-          },
-        ],
-      },
+  it("produces the same plan when the current time changes but the request stays feasible", () => {
+    const recipe = singleStepRecipe([
+      { id: "first", durationMin: 7, resources: [{ resource: "cook", units: 1 }] },
+      { id: "second", durationMin: 9, resources: [{ resource: "oven", units: 1 }] },
+      { id: "third", durationMin: 4, resources: [{ resource: "bowl", units: 1 }] },
     ]);
 
     const firstRun = generatePlan({ recipe, serveTime: at(19, 0), now });
@@ -294,23 +204,13 @@ describe("generatePlan", () => {
   });
 
   it("reports the earliest feasible serve time instead of a plan", () => {
-    const recipe = recipeWith([
+    const recipe = singleStepRecipe([
+      { id: "long", durationMin: 60, resources: [{ resource: "cook", units: 1 }] },
       {
-        id: "main",
-        steps: [
-          {
-            id: "work",
-            actions: [
-              { id: "long", durationMin: 60, resources: [{ resource: "cook", units: 1 }] },
-              {
-                id: "short",
-                durationMin: 30,
-                dependsOn: ["long"],
-                resources: [{ resource: "oven", units: 1 }],
-              },
-            ],
-          },
-        ],
+        id: "short",
+        durationMin: 30,
+        dependsOn: ["long"],
+        resources: [{ resource: "oven", units: 1 }],
       },
     ]);
 
@@ -326,24 +226,31 @@ describe("generatePlan", () => {
     });
   });
 
+  it("reports the exact earliest time rather than rounding to the minute", () => {
+    const recipe = singleStepRecipe([
+      { id: "bake", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
+    ]);
+
+    const result = generatePlan({
+      recipe,
+      serveTime: new Date(2026, 11, 13, 12, 5, 30),
+      now: new Date(2026, 11, 13, 12, 0, 15),
+    });
+
+    expect(result).toEqual({
+      feasible: false,
+      earliestServeTime: new Date(2026, 11, 13, 12, 10, 15),
+    });
+  });
+
   it("plans exactly from now when the earliest feasible time is accepted", () => {
-    const recipe = recipeWith([
+    const recipe = singleStepRecipe([
+      { id: "long", durationMin: 60, resources: [{ resource: "cook", units: 1 }] },
       {
-        id: "main",
-        steps: [
-          {
-            id: "work",
-            actions: [
-              { id: "long", durationMin: 60, resources: [{ resource: "cook", units: 1 }] },
-              {
-                id: "short",
-                durationMin: 30,
-                dependsOn: ["long"],
-                resources: [{ resource: "oven", units: 1 }],
-              },
-            ],
-          },
-        ],
+        id: "short",
+        durationMin: 30,
+        dependsOn: ["long"],
+        resources: [{ resource: "oven", units: 1 }],
       },
     ]);
 
@@ -397,29 +304,19 @@ describe("generatePlan", () => {
   });
 
   it("holds dependents until an estimated action reaches its planned end", () => {
-    const recipe = recipeWith([
+    const recipe = singleStepRecipe([
       {
-        id: "baking",
-        steps: [
-          {
-            id: "bake",
-            actions: [
-              {
-                id: "bake-covered",
-                durationMin: 20,
-                durationKind: "estimate",
-                doneWhen: "until the fish flakes",
-                resources: [{ resource: "oven", units: 1 }],
-              },
-              {
-                id: "check-fish",
-                durationMin: 1,
-                dependsOn: ["bake-covered"],
-                resources: [{ resource: "cook", units: 1 }],
-              },
-            ],
-          },
-        ],
+        id: "bake-covered",
+        durationMin: 20,
+        durationKind: "estimate",
+        doneWhen: "until the fish flakes",
+        resources: [{ resource: "oven", units: 1 }],
+      },
+      {
+        id: "check-fish",
+        durationMin: 1,
+        dependsOn: ["bake-covered"],
+        resources: [{ resource: "cook", units: 1 }],
       },
     ]);
 
@@ -433,21 +330,11 @@ describe("generatePlan", () => {
   });
 
   it("rejects a demand above the kitchen capacity", () => {
-    const recipe = recipeWith([
+    const recipe = singleStepRecipe([
       {
-        id: "main",
-        steps: [
-          {
-            id: "bake",
-            actions: [
-              {
-                id: "bake-fish",
-                durationMin: 10,
-                resources: [{ resource: "oven", units: 2 }],
-              },
-            ],
-          },
-        ],
+        id: "bake-fish",
+        durationMin: 10,
+        resources: [{ resource: "oven", units: 2 }],
       },
     ]);
 

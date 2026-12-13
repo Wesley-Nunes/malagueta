@@ -6,6 +6,20 @@ This is the required path for significant features. It exists because implementi
 
 Use it for a new user-facing slice, a cross-layer change, a new domain behavior, or anything whose design is not obvious. A small fix that stays in one layer may skip it. When in doubt, use it.
 
+## Grilled features
+
+A grill session stress-tests a design that already exists; it is not a discovery session. Use it when the domain shape is uncertain enough that implementation would otherwise guess.
+
+Requirements:
+
+1. **The owner provides an initial DDD draft before the session.** It states the feature's domain vocabulary, aggregates and invariants, boundaries, lifecycle and open questions. The draft may be a message or a document under `docs/`. If it is missing, stop and ask for it; do not grill.
+2. **The session records decisions in `docs/`.** Accepted vocabulary goes to `docs/GLOSSARY.md`; hard-to-reverse decisions go to `docs/adr/`. The grill does not end with decisions that live only in chat.
+3. **The grill covers these in order, when applicable:**
+   1. **Database design** — schema, ownership, constraints, migrations and rollback for persisted data.
+   2. **UI/UX design** — screens, states and the visual contract in [`design/AGENTS.md`](../../design/AGENTS.md).
+
+After the grill, continue the normal workflow in this order: `to-spec` → `to-tickets` → `implement-spec`. The DDD draft, the glossary/ADRs and the database/UI decisions are inputs to `to-spec`; they do not replace it.
+
 ## Artifacts
 
 | Artifact           | Where                                              | Produced by     |

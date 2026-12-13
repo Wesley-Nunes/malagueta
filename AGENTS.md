@@ -22,7 +22,23 @@ Interface design is governed by [`design/AGENTS.md`](design/AGENTS.md); read it 
 
 ### Spec-Driven Development
 
-Significant features MUST follow the spec-driven workflow. The order is fixed:
+Significant features MUST follow the spec-driven workflow.
+
+#### Grilled features
+
+A grill session stress-tests a design; it does not discover the domain from scratch. Before a grill starts, the owner MUST provide an initial **DDD draft** of the feature: its domain vocabulary, aggregates and invariants, boundaries, lifecycle and open questions. The draft may live in a message or under `docs/`. If it is missing, stop and ask for it; do not start grilling.
+
+For a grilled feature, the order is fixed:
+
+1. **DDD draft** — provided by the owner and confirmed before the session.
+2. **Grill session with docs** — grill the draft and record every accepted decision in `docs/` (glossary and ADRs). The grill MUST cover, in this order:
+   1. **Database design**, when the feature persists data.
+   2. **UI/UX design**, when the feature has an interface, following [`design/AGENTS.md`](design/AGENTS.md).
+3. **`to-spec`** — synthesize the grilled design into a spec and publish it as a GitHub issue with `ready-for-agent`.
+4. **`to-tickets`** — break the spec into vertical-slice tickets with native blocking edges, and get the breakdown approved before publishing.
+5. **`implement-spec`** — implement the ticket graph on an integration branch, one fresh context per ticket, open a draft pull request, then run `code-review` before marking the PR ready.
+
+For any other significant feature, the order is:
 
 1. **`to-spec`** — synthesize the agreed problem into a spec and publish it as a GitHub issue with `ready-for-agent`.
 2. **`to-tickets`** — break the spec into vertical-slice tickets with native blocking edges, and get the breakdown approved before publishing.

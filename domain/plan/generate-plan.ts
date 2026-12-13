@@ -1,5 +1,4 @@
 import {
-  RESOURCE_CAPACITY,
   resourceCapacityError,
   type Action,
   type Component,
@@ -15,6 +14,8 @@ const MINUTE_MS = 60_000;
 export type ResourceCapacities = Record<ResourceId, number>;
 
 export type PlanEntry = {
+  recipeSlug: string;
+  recipeName: string;
   actionId: string;
   actionName: string;
   instruction: string;
@@ -42,10 +43,28 @@ export type PlanResult =
   | { feasible: false; earliestServeTime: Date };
 
 export type GeneratePlanInput = {
-  recipe: Recipe;
+  recipes: Recipe[];
   serveTime: Date;
   now: Date;
-  capacities?: ResourceCapacities;
+  capacities: ResourceCapacities;
+};
+
+type ActionLocation = {
+  recipe: Recipe;
+  action: Action;
+  component: Component;
+  step: Step;
+};
+
+/**
+ * Actions indexed once for the whole meal. Dependencies and dependents are
+ * index lists, so ids stay scoped to their recipe and the graph holds no
+ * duplicated lookups.
+ */
+type MealGraph = {
+  locations: ActionLocation[];
+  dependencies: number[][];
+  dependents: number[][];
 };
 
 type Placement = {
@@ -53,55 +72,101 @@ type Placement = {
   end: Date;
 };
 
-type ActionLocation = {
-  action: Action;
-  component: Component;
-  step: Step;
-};
+function buildGraph(recipes: readonly Recipe[]): MealGraph {
+  const locations: ActionLocation[] = [];
+  const dependencies: number[][] = [];
 
-type ActionNode = {
-  location: ActionLocation;
-  dependencies: ActionNode[];
-  dependents: ActionNode[];
-  unplacedDependents: number;
-  placement?: Placement;
-};
+  for (const recipe of recipes) {
+    const indexById = new Map<string, number>();
+    const recipeLocations: ActionLocation[] = [];
 
-function collectNodes(recipe: Recipe): ActionNode[] {
-  const nodes: ActionNode[] = [];
-
-  for (const component of recipe.components) {
-    for (const step of component.steps) {
-      for (const action of step.actions) {
-        nodes.push({
-          location: { action, component, step },
-          dependencies: [],
-          dependents: [],
-          unplacedDependents: 0,
-        });
+    for (const component of recipe.components) {
+      for (const step of component.steps) {
+        for (const action of step.actions) {
+          indexById.set(action.id, recipeLocations.length);
+          recipeLocations.push({ recipe, action, component, step });
+        }
       }
+    }
+
+    const offset = locations.length;
+
+    for (const location of recipeLocations) {
+      // Action ids are unique within a recipe, so dependencies resolve through
+      // the recipe's own index and never leak into another recipe.
+      dependencies.push(
+        [...new Set(location.action.dependsOn)].flatMap((dependencyId) => {
+          const dependencyIndex = indexById.get(dependencyId);
+
+          return dependencyIndex === undefined
+            ? []
+            : [offset + dependencyIndex];
+        }),
+      );
+    }
+
+    locations.push(...recipeLocations);
+  }
+
+  const dependents = locations.map(() => [] as number[]);
+
+  dependencies.forEach((dependencyIndices, index) => {
+    for (const dependencyIndex of dependencyIndices) {
+      dependents[dependencyIndex]?.push(index);
+    }
+  });
+
+  return { locations, dependencies, dependents };
+}
+
+/**
+ * Orders actions so every dependent comes before the actions it depends on,
+ * preferring recipe and declaration order among eligible actions. A cycle
+ * leaves no eligible action, so ordering is also where a cyclic meal is
+ * rejected.
+ */
+function orderIndices(graph: MealGraph): number[] {
+  const { locations, dependencies, dependents } = graph;
+  const remainingDependents = dependents.map((list) => list.length);
+  const placed = new Set<number>();
+  const ordered: number[] = [];
+
+  while (ordered.length < locations.length) {
+    const next = locations.findIndex(
+      (_, index) => !placed.has(index) && remainingDependents[index] === 0,
+    );
+
+    if (next === -1) {
+      throw new Error(
+        "The meal contains a dependency cycle, so no plan can be generated.",
+      );
+    }
+
+    placed.add(next);
+    ordered.push(next);
+
+    for (const dependencyIndex of dependencies[next] ?? []) {
+      remainingDependents[dependencyIndex] =
+        (remainingDependents[dependencyIndex] ?? 0) - 1;
     }
   }
 
-  return nodes;
+  return ordered;
 }
 
-function linkDependencies(nodes: ActionNode[]): void {
-  const nodesById = new Map(
-    nodes.map((node) => [node.location.action.id, node]),
-  );
+function assertDemandsFit(
+  locations: readonly ActionLocation[],
+  capacities: ResourceCapacities,
+): void {
+  for (const location of locations) {
+    for (const demand of location.action.resources) {
+      const capacity = capacities[demand.resource];
 
-  for (const node of nodes) {
-    for (const dependencyId of new Set(node.location.action.dependsOn)) {
-      const dependency = nodesById.get(dependencyId);
-
-      if (dependency === undefined) {
-        continue;
+      if (demand.units > capacity) {
+        throw new Error(
+          resourceCapacityError(location.action.id, demand, capacity),
+        );
       }
-
-      node.dependencies.push(dependency);
-      dependency.dependents.push(node);
-      dependency.unplacedDependents += 1;
     }
   }
 }
@@ -116,7 +181,8 @@ function overlaps(
 
 function hasCapacity(
   action: Action,
-  nodes: ActionNode[],
+  locations: readonly ActionLocation[],
+  placements: readonly (Placement | undefined)[],
   startMs: number,
   endMs: number,
   capacities: ResourceCapacities,
@@ -124,21 +190,19 @@ function hasCapacity(
   for (const demand of action.resources) {
     let used = 0;
 
-    for (const node of nodes) {
-      const placement = node.placement;
-
+    placements.forEach((placement, index) => {
       if (placement === undefined || !overlaps(placement, startMs, endMs)) {
-        continue;
+        return;
       }
 
-      const placedDemand = node.location.action.resources.find(
+      const placedDemand = locations[index]?.action.resources.find(
         (candidate) => candidate.resource === demand.resource,
       );
 
       if (placedDemand !== undefined) {
         used += placedDemand.units;
       }
-    }
+    });
 
     if (used + demand.units > capacities[demand.resource]) {
       return false;
@@ -148,118 +212,125 @@ function hasCapacity(
   return true;
 }
 
-function assertDemandsFit(
-  nodes: ActionNode[],
+/**
+ * Places actions in the order produced by `orderIndices`, right-justified
+ * against the serve time. Dependents are already placed, so an action can
+ * never end after the earliest start among them. A blocked resource pushes
+ * the whole interval earlier, which is why dependencies win over packing.
+ */
+function placeActions(
+  graph: MealGraph,
+  order: readonly number[],
+  serveTime: Date,
   capacities: ResourceCapacities,
-): void {
-  for (const node of nodes) {
-    for (const demand of node.location.action.resources) {
-      const capacity = capacities[demand.resource];
+): Placement[] {
+  const { locations, dependents } = graph;
+  const placements: (Placement | undefined)[] = locations.map(() => undefined);
 
-      if (demand.units > capacity) {
-        throw new Error(
-          resourceCapacityError(node.location.action.id, demand, capacity),
-        );
+  for (const index of order) {
+    const location = locations[index];
+
+    if (location === undefined) {
+      throw new Error(`No action exists at index ${index}.`);
+    }
+
+    let latestEnd = serveTime.getTime();
+
+    for (const dependentIndex of dependents[index] ?? []) {
+      const dependent = placements[dependentIndex];
+
+      if (dependent !== undefined) {
+        latestEnd = Math.min(latestEnd, dependent.start.getTime());
       }
     }
-  }
-}
 
-function latestEndFor(node: ActionNode, serveTime: Date): number {
-  let latestEnd = serveTime.getTime();
-
-  for (const dependent of node.dependents) {
-    const placement = dependent.placement;
-
-    if (placement !== undefined) {
-      latestEnd = Math.min(latestEnd, placement.start.getTime());
-    }
-  }
-
-  return latestEnd;
-}
-
-/**
- * Builds a plan by placing every action backwards from the serve time.
- *
- * An action with no unplaced dependents is placed first among those eligible,
- * in recipe declaration order. It ends no later than the earliest start among
- * its dependents and slides earlier until its resources have capacity, so
- * dependencies always win over resource packing. The ordering is stable, which
- * makes the plan deterministic.
- *
- * Throws when an action demands more units than the supplied capacities, which
- * a validated recipe cannot do with the kitchen capacities it was validated
- * against. An infeasible serve time is a typed result, not an error.
- */
-export function generatePlan(input: GeneratePlanInput): PlanResult {
-  const { recipe, serveTime, capacities = RESOURCE_CAPACITY } = input;
-  const nodes = collectNodes(recipe);
-
-  linkDependencies(nodes);
-  assertDemandsFit(nodes, capacities);
-
-  const unplaced = new Set(nodes);
-
-  while (unplaced.size > 0) {
-    const node = nodes.find(
-      (candidate) =>
-        unplaced.has(candidate) && candidate.unplacedDependents === 0,
-    );
-
-    if (node === undefined) {
-      throw new Error(
-        "The recipe contains a dependency cycle, so no plan can be generated.",
-      );
-    }
-
-    const durationMs = node.location.action.durationMin * MINUTE_MS;
-    let startMs = latestEndFor(node, serveTime) - durationMs;
+    const durationMs = location.action.durationMin * MINUTE_MS;
+    let startMs = latestEnd - durationMs;
     let endMs = startMs + durationMs;
 
     while (
-      !hasCapacity(node.location.action, nodes, startMs, endMs, capacities)
+      !hasCapacity(
+        location.action,
+        locations,
+        placements,
+        startMs,
+        endMs,
+        capacities,
+      )
     ) {
       startMs -= MINUTE_MS;
       endMs = startMs + durationMs;
     }
 
-    node.placement = { start: new Date(startMs), end: new Date(endMs) };
-
-    for (const dependency of node.dependencies) {
-      dependency.unplacedDependents -= 1;
-    }
-
-    unplaced.delete(node);
+    placements[index] = { start: new Date(startMs), end: new Date(endMs) };
   }
 
-  const entries = nodes.map((node): PlanEntry => {
-    const { action, component, step } = node.location;
-    const placement = node.placement;
-
+  return placements.map((placement, index) => {
     if (placement === undefined) {
-      throw new Error(`Action "${action.id}" was not placed.`);
+      throw new Error(`Action "${locations[index]?.action.id ?? index}" was not placed.`);
     }
 
-    return {
-      actionId: action.id,
-      actionName: action.name,
-      instruction: action.instruction,
-      componentId: component.id,
-      componentName: component.name,
-      stepId: step.id,
-      stepName: step.name,
-      start: placement.start,
-      end: placement.end,
-      durationMin: action.durationMin,
-      durationKind: action.durationKind,
-      ...(action.doneWhen !== undefined ? { doneWhen: action.doneWhen } : {}),
-      dependsOn: [...action.dependsOn],
-      resources: action.resources.map((demand) => ({
-        resource: demand.resource,
-        units: demand.units,
-      })),
-    };
+    return placement;
+  });
+}
+
+function toEntry(location: ActionLocation, placement: Placement): PlanEntry {
+  const { recipe, action, component, step } = location;
+
+  return {
+    recipeSlug: recipe.slug,
+    recipeName: recipe.name,
+    actionId: action.id,
+    actionName: action.name,
+    instruction: action.instruction,
+    componentId: component.id,
+    componentName: component.name,
+    stepId: step.id,
+    stepName: step.name,
+    start: placement.start,
+    end: placement.end,
+    durationMin: action.durationMin,
+    durationKind: action.durationKind,
+    ...(action.doneWhen !== undefined ? { doneWhen: action.doneWhen } : {}),
+    dependsOn: [...action.dependsOn],
+    resources: action.resources.map((demand) => ({
+      resource: demand.resource,
+      units: demand.units,
+    })),
+  };
+}
+
+/**
+ * Builds a deterministic plan for a meal of one or more recipes by placing
+ * every action backwards from the serve time. All recipes share the kitchen
+ * capacities; dependencies stay within the recipe that declares them.
+ *
+ * Neither the input nor any intermediate graph is mutated. Ordering and cycle
+ * rejection live in `orderIndices`; demand rejection lives in
+ * `assertDemandsFit`; placement lives in `placeActions`.
+ *
+ * Throws when an action demands more units than the supplied capacities, which
+ * a validated recipe cannot do with the capacities it was validated against,
+ * or when the meal contains a dependency cycle. An infeasible serve time is a
+ * typed result, not an error.
+ */
+export function generatePlan(input: GeneratePlanInput): PlanResult {
+  const { recipes, serveTime, capacities } = input;
+  const graph = buildGraph(recipes);
+
+  assertDemandsFit(graph.locations, capacities);
+
+  const order = orderIndices(graph);
+  const placements = placeActions(graph, order, serveTime, capacities);
+
+  const entries = graph.locations.map((location, index): PlanEntry => {
+    const placement = placements[index];
+
+    if (placement === undefined) {
+      throw new Error(`Action "${location.action.id}" was not placed.`);
+    }
+
+    return toEntry(location, placement);
   });
 
   const start = new Date(

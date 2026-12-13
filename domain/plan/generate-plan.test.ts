@@ -17,33 +17,62 @@ const at = (hours: number, minutes: number): Date =>
 const now = at(12, 0);
 
 function recipeWith(components: ComponentInput[]): Recipe {
-  return RecipeSchema.parse(makeRecipe({ components }));
+  return recipeWithSlug("test-recipe", components);
+}
+
+function recipeWithSlug(slug: string, components: ComponentInput[]): Recipe {
+  return RecipeSchema.parse(makeRecipe({ slug, components }));
 }
 
 function singleStepRecipe(actions: ActionInput[]): Recipe {
-  return recipeWith([
-    { id: "main", steps: [{ id: "step", actions }] },
-  ]);
+  return recipeWith([{ id: "main", steps: [{ id: "step", actions }] }]);
 }
 
-function entryFor(entries: PlanEntry[], actionId: string): PlanEntry {
-  const entry = entries.find((candidate) => candidate.actionId === actionId);
+function entryFor(
+  entries: PlanEntry[],
+  actionId: string,
+  recipeSlug = "test-recipe",
+): PlanEntry {
+  const entry = entries.find(
+    (candidate) =>
+      candidate.actionId === actionId && candidate.recipeSlug === recipeSlug,
+  );
 
   if (entry === undefined) {
-    throw new Error(`No plan entry for "${actionId}".`);
+    throw new Error(`No plan entry for "${recipeSlug}/${actionId}".`);
   }
 
   return entry;
 }
 
-function planFor(recipe: Recipe, serveTime: Date) {
-  const result = generatePlan({ recipe, serveTime, now });
+function planForRecipes(recipes: Recipe[], serveTime: Date) {
+  const result = generatePlan({
+    recipes,
+    serveTime,
+    now,
+    capacities: RESOURCE_CAPACITY,
+  });
 
   if (!result.feasible) {
     throw new Error("Expected a feasible plan.");
   }
 
   return result.plan;
+}
+
+function planFor(recipe: Recipe, serveTime: Date) {
+  return planForRecipes([recipe], serveTime);
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    for (const child of Object.values(value as Record<string, unknown>)) {
+      deepFreeze(child);
+    }
+    Object.freeze(value);
+  }
+
+  return value;
 }
 
 describe("generatePlan", () => {
@@ -190,6 +219,138 @@ describe("generatePlan", () => {
     ).toBe(true);
   });
 
+  it("schedules multiple recipes through the same kitchen", () => {
+    const soup = recipeWithSlug("soup", [
+      {
+        id: "main",
+        steps: [
+          {
+            id: "step",
+            actions: [
+              { id: "simmer", durationMin: 10, resources: [{ resource: "cook", units: 1 }] },
+            ],
+          },
+        ],
+      },
+    ]);
+    const salad = recipeWithSlug("salad", [
+      {
+        id: "main",
+        steps: [
+          {
+            id: "step",
+            actions: [
+              { id: "toss", durationMin: 10, resources: [{ resource: "cook", units: 1 }] },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    const plan = planForRecipes([soup, salad], at(19, 0));
+    const simmer = entryFor(plan.entries, "simmer", "soup");
+    const toss = entryFor(plan.entries, "toss", "salad");
+
+    expect(simmer.start).toEqual(at(18, 50));
+    expect(simmer.end).toEqual(at(19, 0));
+    expect(toss.end).toEqual(at(18, 50));
+    expect(toss.recipeName).toBe("Test recipe");
+  });
+
+  it("resolves dependencies within their own recipe", () => {
+    const first = recipeWithSlug("first", [
+      {
+        id: "main",
+        steps: [
+          {
+            id: "step",
+            actions: [
+              { id: "prep", durationMin: 5, resources: [{ resource: "cook", units: 1 }] },
+              {
+                id: "cook",
+                durationMin: 10,
+                dependsOn: ["prep"],
+                resources: [{ resource: "burner", units: 1 }],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const second = recipeWithSlug("second", [
+      {
+        id: "main",
+        steps: [
+          {
+            id: "step",
+            actions: [
+              { id: "prep", durationMin: 10, resources: [{ resource: "oven", units: 1 }] },
+            ],
+          },
+        ],
+      },
+    ]);
+
+    const plan = planForRecipes([first, second], at(19, 0));
+    const firstPrep = entryFor(plan.entries, "prep", "first");
+    const firstCook = entryFor(plan.entries, "cook", "first");
+    const secondPrep = entryFor(plan.entries, "prep", "second");
+
+    expect(firstCook.start).toEqual(at(18, 50));
+    expect(firstCook.end).toEqual(at(19, 0));
+    expect(firstPrep.end).toEqual(firstCook.start);
+    expect(secondPrep.start).toEqual(at(18, 50));
+  });
+
+  it("does not mutate the recipes or capacities it is given", () => {
+    const recipe = deepFreeze(
+      singleStepRecipe([
+        {
+          id: "bake",
+          durationMin: 10,
+          durationKind: "estimate",
+          doneWhen: "until golden",
+          resources: [{ resource: "oven", units: 1 }],
+        },
+      ]),
+    );
+    const capacities = deepFreeze({ ...RESOURCE_CAPACITY });
+    const snapshot = structuredClone(recipe);
+
+    expect(() =>
+      generatePlan({ recipes: [recipe], serveTime: at(19, 0), now, capacities }),
+    ).not.toThrow();
+    expect(recipe).toEqual(snapshot);
+  });
+
+  it("rejects a dependency cycle", () => {
+    const recipe = makeRecipe({
+      components: [
+        {
+          id: "main",
+          steps: [
+            {
+              id: "step",
+              actions: [
+                { id: "first", dependsOn: ["second"] },
+                { id: "second", dependsOn: ["first"] },
+              ],
+            },
+          ],
+        },
+      ],
+    }) as unknown as Recipe;
+
+    expect(() =>
+      generatePlan({
+        recipes: [recipe],
+        serveTime: at(19, 0),
+        now,
+        capacities: RESOURCE_CAPACITY,
+      }),
+    ).toThrow(/dependency cycle/);
+  });
+
   it("produces the same plan when the current time changes but the request stays feasible", () => {
     const recipe = singleStepRecipe([
       { id: "first", durationMin: 7, resources: [{ resource: "cook", units: 1 }] },
@@ -197,8 +358,18 @@ describe("generatePlan", () => {
       { id: "third", durationMin: 4, resources: [{ resource: "bowl", units: 1 }] },
     ]);
 
-    const firstRun = generatePlan({ recipe, serveTime: at(19, 0), now });
-    const secondRun = generatePlan({ recipe, serveTime: at(19, 0), now: at(12, 30) });
+    const firstRun = generatePlan({
+      recipes: [recipe],
+      serveTime: at(19, 0),
+      now,
+      capacities: RESOURCE_CAPACITY,
+    });
+    const secondRun = generatePlan({
+      recipes: [recipe],
+      serveTime: at(19, 0),
+      now: at(12, 30),
+      capacities: RESOURCE_CAPACITY,
+    });
 
     expect(firstRun).toEqual(secondRun);
   });
@@ -215,9 +386,10 @@ describe("generatePlan", () => {
     ]);
 
     const result = generatePlan({
-      recipe,
+      recipes: [recipe],
       serveTime: at(12, 30),
       now: at(12, 0),
+      capacities: RESOURCE_CAPACITY,
     });
 
     expect(result).toEqual({
@@ -232,9 +404,10 @@ describe("generatePlan", () => {
     ]);
 
     const result = generatePlan({
-      recipe,
+      recipes: [recipe],
       serveTime: new Date(2026, 11, 13, 12, 5, 30),
       now: new Date(2026, 11, 13, 12, 0, 15),
+      capacities: RESOURCE_CAPACITY,
     });
 
     expect(result).toEqual({
@@ -259,7 +432,7 @@ describe("generatePlan", () => {
     expect(plan.start).toEqual(at(12, 0));
   });
 
-  it("exposes duration kind, criterion, resources and dependencies on each entry", () => {
+  it("exposes recipe, duration kind, criterion, resources and dependencies on each entry", () => {
     const recipe = recipeWith([
       {
         id: "baking",
@@ -287,6 +460,8 @@ describe("generatePlan", () => {
     const preheat = entryFor(plan.entries, "preheat");
 
     expect(bake).toMatchObject({
+      recipeSlug: "test-recipe",
+      recipeName: "Test recipe",
       actionName: "Action bake-covered",
       instruction: "Do bake-covered.",
       componentId: "baking",
@@ -340,7 +515,7 @@ describe("generatePlan", () => {
 
     expect(() =>
       generatePlan({
-        recipe,
+        recipes: [recipe],
         serveTime: at(19, 0),
         now,
         capacities: { ...RESOURCE_CAPACITY, oven: 1 },

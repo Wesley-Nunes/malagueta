@@ -1,26 +1,301 @@
 @import "tailwindcss";
 
+@theme {
+  /* Semantic colour tokens from design/DESIGN.md */
+  --color-app: #fcf5e1; /* color.bg.app */
+  --color-surface: #fdfaf3; /* color.bg.surface */
+  --color-subtle: #f6ecd1; /* color.bg.subtle */
+  --color-inset: #f2ebd8; /* color.bg.inset */
+  --color-ink: #362b24; /* color.text.primary */
+  --color-ink-secondary: #71685d; /* color.text.secondary */
+  --color-border-subtle: #d4cdbb; /* color.border.subtle */
+  --color-border-strong: #857c70; /* color.border.strong */
+  --color-focus: #d64b30; /* color.border.focus */
+  --color-urgent: #b8422a; /* color.attention.urgent */
+  --color-mark: #ada495; /* color.mocha.400, image.mark */
+
+  /* Type families */
+  --font-brand: var(--font-solway), ui-serif, Georgia, serif;
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: size / line height */
+  --text-wordmark: 24px;
+  --text-wordmark--line-height: 1.17;
+  --text-display-sm: 40px;
+  --text-display-sm--line-height: 1.1;
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 1.08;
+  --text-h1: 33px;
+  --text-h1--line-height: 1.21;
+  --text-h2: 28px;
+  --text-h2--line-height: 1.21;
+  --text-eyebrow: 11px;
+  --text-eyebrow--line-height: 1.27;
+  --text-body-lg: 19px;
+  --text-body-lg--line-height: 1.47;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 1.5;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.38;
+  --text-label-md: 16px;
+  --text-label-md--line-height: 1.25;
+  --text-label-sm: 13px;
+  --text-label-sm--line-height: 1.23;
+
+  /* Tracking */
+  --tracking-display: 0.8px;
+  --tracking-h1: 0.7px;
+  --tracking-h2: 0.6px;
+  --tracking-eyebrow: 0.7px;
+
+  /* Radii */
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-pill: 999px;
+
+  /* Breakpoints: tablet 768, desktop 1440 */
+  --breakpoint-tablet: 48rem;
+  --breakpoint-desktop: 90rem;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Component sizes and page geometry from design/DESIGN.md */
+  --size-topbar-height: 64px;
+  --size-tag-height: 24px;
+  --size-numeric-column: 64px;
+  --size-measure: 620px;
+  --size-page-max: 1280px;
+  --size-image-stacked-height: 260px;
+  --size-image-split-width: 280px;
+  --size-image-split-height: 210px;
+  --size-image-wide-width: 420px;
+  --size-image-wide-height: 315px;
+  --size-corner-mark: 12px;
+  --size-error-card-width: 358px;
+  --space-page-mobile: 16px;
+  --space-page-tablet: 24px;
+  --space-inset-sm: 8px;
+  --space-inset-lg: 16px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    background-color: var(--color-app);
+    color: var(--color-ink);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .page-container {
+    width: 100%;
+    max-width: var(--size-page-max);
+    margin-inline: auto;
+    padding-inline: var(--space-page-mobile);
+  }
+
+  /* Composite type tokens. Uppercase is part of the token, not a screen choice. */
+  .type-wordmark {
+    font-family: var(--font-brand);
+    font-size: var(--text-wordmark);
+    line-height: var(--text-wordmark--line-height);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
+  }
+
+  .type-eyebrow {
+    font-family: var(--font-body);
+    font-size: var(--text-eyebrow);
+    line-height: var(--text-eyebrow--line-height);
+    font-weight: 500;
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+  }
+
+  .type-h2 {
+    font-family: var(--font-heading);
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    font-weight: 300;
+    letter-spacing: var(--tracking-h2);
+    text-transform: uppercase;
+  }
+
+  .type-body-lg {
+    font-family: var(--font-body);
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+    font-weight: 400;
+  }
+
+  .type-body-md {
+    font-family: var(--font-body);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    font-weight: 400;
+  }
+
+  .type-body-sm {
+    font-family: var(--font-body);
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+    font-weight: 400;
+  }
+
+  .type-label-md {
+    font-family: var(--font-body);
+    font-size: var(--text-label-md);
+    line-height: var(--text-label-md--line-height);
+    font-weight: 500;
+  }
+
+  .type-label-sm {
+    font-family: var(--font-body);
+    font-size: var(--text-label-sm);
+    line-height: var(--text-label-sm--line-height);
+    font-weight: 500;
+  }
+
+  /* Mobile meal title uses type.h1; tablet and desktop step up. */
+  .meal-title {
+    font-family: var(--font-heading);
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+    font-weight: 300;
+    letter-spacing: var(--tracking-h1);
+    text-transform: uppercase;
+  }
+
+  .recipe-description {
+    max-width: var(--size-measure);
+    font-family: var(--font-body);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    font-weight: 400;
+  }
+
+  /* Fixed image slot. A real photo would use the same box. */
+  .image-slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--size-image-stacked-height);
+    background-color: var(--color-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+  }
+
+  .image-corner {
+    position: absolute;
+    width: var(--size-corner-mark);
+    height: var(--size-corner-mark);
+    border-color: var(--color-mark);
+    border-style: solid;
+    border-width: 0;
+  }
+
+  .image-corner-top-left {
+    top: var(--space-inset-lg);
+    left: var(--space-inset-lg);
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .image-corner-top-right {
+    top: var(--space-inset-lg);
+    right: var(--space-inset-lg);
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+
+  .image-corner-bottom-left {
+    bottom: var(--space-inset-lg);
+    left: var(--space-inset-lg);
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+
+  .image-corner-bottom-right {
+    right: var(--space-inset-lg);
+    bottom: var(--space-inset-lg);
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+  }
+
+  /* Ingredient and step numeric columns share the same width and gap. */
+  .ingredient-list,
+  .step-outline {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ingredient-list {
+    gap: 4px; /* ingredient.row-gap */
+  }
+
+  .step-outline {
+    gap: 8px; /* outline.gap */
+  }
+
+  .ingredient-row,
+  .step-row {
+    display: grid;
+    grid-template-columns: var(--size-numeric-column) 1fr;
+    column-gap: var(--space-inset-sm);
+    align-items: start;
+  }
+}
+
+@media (min-width: 48rem) {
+  .page-container {
+    padding-inline: var(--space-page-tablet);
+  }
+
+  .meal-title {
+    font-size: var(--text-display-sm);
+    line-height: var(--text-display-sm--line-height);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .image-slot {
+    flex: none;
+    width: var(--size-image-split-width);
+    height: var(--size-image-split-height);
+  }
+}
+
+@media (min-width: 90rem) {
+  .page-container {
+    padding-inline: 0;
+  }
+
+  .meal-title {
+    font-size: var(--text-display-lg);
+    line-height: var(--text-display-lg--line-height);
+  }
+
+  .image-slot {
+    width: var(--size-image-wide-width);
+    height: var(--size-image-wide-height);
+  }
+
+  .recipe-description {
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
+  }
 }

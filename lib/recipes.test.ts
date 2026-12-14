@@ -45,7 +45,7 @@ describe("getRecipe", () => {
         optional: false,
       },
       {
-        name: "Garlic cloves, thinly sliced",
+        name: "Garlic, thinly sliced",
         quantity: 2,
         measurement: "clove",
         optional: false,

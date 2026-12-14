@@ -5,9 +5,9 @@ type RecipeErrorProps = {
   message: string;
 };
 
-/**
- * `ErrorState` Kind=MissingRecipe/InvalidRecipe. 0.1.0 has no meal composition,
- * so the `Remove recipe` control is intentionally omitted.
+/*
+ * `ErrorState` Kind=MissingRecipe/InvalidRecipe. 0.1.0 has no meal
+ * composition, so the `Remove recipe` control is intentionally omitted.
  */
 export function RecipeError({
   title,

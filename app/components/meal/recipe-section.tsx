@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { Recipe } from "@/domain/recipe/schema";
-import { countLabel } from "@/lib/count-label";
+import { countLabel } from "@/app/lib/count-label";
 import { ImagePlaceholder } from "./image-placeholder";
 import { IngredientList } from "./ingredient-list";
 import { MeasurementTag } from "./measurement-tag";
@@ -26,10 +26,13 @@ export function RecipeSection({
       <ImagePlaceholder />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="type-eyebrow text-ink-secondary">{`RECIPE ${index}`}</p>
-        <h2 id={titleId} className="type-h2 mt-4 text-ink tablet:mt-3">
+        <h2
+          id={titleId}
+          className="type-h2 mt-4 text-ink tablet:mt-3"
+        >
           {recipe.name}
         </h2>
-        <p className="recipe-description mt-4 text-ink-secondary desktop:mt-3">
+        <p className="type-body-md mt-4 max-w-[var(--size-measure)] text-ink-secondary tablet:mt-3 desktop:type-body-lg desktop:mt-3">
           {recipe.description}
         </p>
         <div className="mt-4 flex h-[var(--size-tag-height)] items-center gap-2 tablet:mt-3">

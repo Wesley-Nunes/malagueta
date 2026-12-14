@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, Montserrat, Solway } from "next/font/google";
-import "./globals.css";
+import "./styles/normalize.css";
+import "./styles/globals.css";
 
 const solway = Solway({
   weight: ["400"],

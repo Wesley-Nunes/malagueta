@@ -1,4 +1,10 @@
-import type { Ingredient, MeasurementUnit } from "../domain/recipe/schema";
+import type { Ingredient, MeasurementUnit } from "../../domain/recipe/schema";
+
+export type FormattedIngredient = {
+  amount: string;
+  name: string;
+  optional: boolean;
+};
 
 /** Display forms that differ from the schema id, such as `fl-oz` → `fl oz`. */
 const UNIT_LABELS: Partial<Record<MeasurementUnit, string>> = {
@@ -20,22 +26,14 @@ const PLURAL_UNITS: Partial<Record<MeasurementUnit, string>> = {
   pinch: "pinches",
 };
 
-export type FormattedIngredient = {
-  amount: string;
-  name: string;
-  optional: boolean;
-};
+function unitLabel(measurement: MeasurementUnit, quantity: number): string {
+  const plural = PLURAL_UNITS[measurement];
 
-/**
- * Formats an ingredient for the fixed 64px amount column. The authored name is
- * returned untouched; the ingredient list appends the optional marker.
- */
-export function formatIngredient(ingredient: Ingredient): FormattedIngredient {
-  return {
-    amount: formatAmount(ingredient),
-    name: ingredient.name,
-    optional: ingredient.optional,
-  };
+  if (plural !== undefined && quantity !== 1) {
+    return plural;
+  }
+
+  return UNIT_LABELS[measurement] ?? measurement;
 }
 
 function formatAmount({ quantity, measurement }: Ingredient): string {
@@ -51,12 +49,14 @@ function formatAmount({ quantity, measurement }: Ingredient): string {
   return `${quantity} ${unitLabel(measurement, quantity)}`;
 }
 
-function unitLabel(measurement: MeasurementUnit, quantity: number): string {
-  const plural = PLURAL_UNITS[measurement];
-
-  if (plural !== undefined && quantity !== 1) {
-    return plural;
-  }
-
-  return UNIT_LABELS[measurement] ?? measurement;
+/**
+ * Formats an ingredient for the fixed 64px amount column. The authored name is
+ * returned untouched; the ingredient list appends the optional marker.
+ */
+export function formatIngredient(ingredient: Ingredient): FormattedIngredient {
+  return {
+    amount: formatAmount(ingredient),
+    name: ingredient.name,
+    optional: ingredient.optional,
+  };
 }

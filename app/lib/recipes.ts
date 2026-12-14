@@ -4,10 +4,8 @@ import {
   RecipeSchema,
   RecipeSlugSchema,
   type Recipe,
-} from "../domain/recipe/schema";
-
-/** The single recipe 0.1.0 serves as the demo meal. */
-export const DEMO_RECIPE_SLUG = "oven-baked-fish-steaks-with-vegetables";
+} from "../../domain/recipe/schema";
+import { InvalidRecipeError, RecipeNotFoundError } from "./recipe-errors";
 
 const DEFAULT_RECIPES_DIRECTORY = path.join(
   process.cwd(),
@@ -15,28 +13,8 @@ const DEFAULT_RECIPES_DIRECTORY = path.join(
   "recipes",
 );
 
-/**
- * The loader could not obtain recipe content: the slug is invalid, or the file
- * is missing or unreadable. The meal page shows the missing-recipe copy.
- */
-export class RecipeNotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "RecipeNotFoundError";
-  }
-}
-
-/**
- * The recipe file was read but cannot be used: malformed JSON, a slug that
- * disagrees with the file name, or a schema violation. The meal page shows the
- * validation detail.
- */
-export class InvalidRecipeError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "InvalidRecipeError";
-  }
-}
+/** The single recipe 0.1.0 serves as the demo meal. */
+export const DEMO_RECIPE_SLUG = "oven-baked-fish-steaks-with-vegetables";
 
 function isFileNotFound(error: unknown): boolean {
   return (

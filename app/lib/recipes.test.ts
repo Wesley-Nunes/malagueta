@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { getRecipe, InvalidRecipeError, RecipeNotFoundError } from "./recipes";
-import { findAction, makeRecipe } from "../test/fixtures/recipe";
+import { getRecipe } from "./recipes";
+import { InvalidRecipeError, RecipeNotFoundError } from "./recipe-errors";
+import { findAction, makeRecipe } from "../../test/fixtures/recipe";
 
 describe("getRecipe", () => {
   it("loads and validates the shipped recipe by slug", async () => {

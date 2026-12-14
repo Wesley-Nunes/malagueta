@@ -6,6 +6,9 @@ import {
   type Recipe,
 } from "../domain/recipe/schema";
 
+/** The single recipe 0.1.0 serves as the demo meal. */
+export const DEMO_RECIPE_SLUG = "oven-baked-fish-steaks-with-vegetables";
+
 const DEFAULT_RECIPES_DIRECTORY = path.join(
   process.cwd(),
   "content",

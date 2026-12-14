@@ -1,0 +1,36 @@
+import type { ReactElement } from "react";
+import type { Ingredient } from "@/domain/recipe/schema";
+import { formatIngredient } from "@/lib/ingredients";
+
+type IngredientListProps = {
+  ingredients: readonly Ingredient[];
+};
+
+export function IngredientList({
+  ingredients,
+}: IngredientListProps): ReactElement {
+  return (
+    <ul className="ingredient-list" aria-label="Ingredients">
+      {ingredients.map((ingredient, index) => {
+        const formatted = formatIngredient(ingredient);
+
+        return (
+          <li key={`${formatted.name}-${index}`} className="ingredient-row">
+            <span className="type-body-sm text-ink-secondary">
+              {formatted.amount}
+            </span>
+            <span className="type-body-md text-ink">
+              {formatted.name}
+              {formatted.optional ? (
+                <span className="type-body-sm text-ink-secondary">
+                  {" "}
+                  (optional)
+                </span>
+              ) : null}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

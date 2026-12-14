@@ -15,6 +15,29 @@ const DEFAULT_RECIPES_DIRECTORY = path.join(
   "recipes",
 );
 
+/**
+ * The loader could not obtain recipe content: the slug is invalid, or the file
+ * is missing or unreadable. The meal page shows the missing-recipe copy.
+ */
+export class RecipeNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RecipeNotFoundError";
+  }
+}
+
+/**
+ * The recipe file was read but cannot be used: malformed JSON, a slug that
+ * disagrees with the file name, or a schema violation. The meal page shows the
+ * validation detail.
+ */
+export class InvalidRecipeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidRecipeError";
+  }
+}
+
 function isFileNotFound(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -45,7 +68,7 @@ export async function getRecipe(
   const parsedSlug = RecipeSlugSchema.safeParse(slug);
 
   if (!parsedSlug.success) {
-    throw new Error(
+    throw new RecipeNotFoundError(
       `Invalid recipe slug "${slug}". Slugs use lowercase letters, digits and single hyphens, for example "oven-baked-fish-steaks".`,
     );
   }
@@ -63,12 +86,12 @@ export async function getRecipe(
     contents = await readFile(filePath, "utf8");
   } catch (error) {
     if (isFileNotFound(error)) {
-      throw new Error(
+      throw new RecipeNotFoundError(
         `Recipe "${recipeSlug}" was not found at ${fileLabel}. Create the file or check the slug.`,
       );
     }
 
-    throw new Error(
+    throw new RecipeNotFoundError(
       `Recipe "${recipeSlug}" could not be read at ${fileLabel}: ${errorMessage(error)}`,
     );
   }
@@ -78,7 +101,7 @@ export async function getRecipe(
   try {
     data = JSON.parse(contents) as unknown;
   } catch (error) {
-    throw new Error(
+    throw new InvalidRecipeError(
       `Recipe "${recipeSlug}" is not valid JSON (${fileLabel}): ${errorMessage(error)}. Fix the syntax and try again.`,
     );
   }
@@ -89,7 +112,7 @@ export async function getRecipe(
       : undefined;
 
   if (typeof declaredSlug === "string" && declaredSlug !== recipeSlug) {
-    throw new Error(
+    throw new InvalidRecipeError(
       `Recipe file "${fileName}" declares slug "${declaredSlug}". The slug field must match the file name.`,
     );
   }
@@ -106,7 +129,7 @@ export async function getRecipe(
       })
       .join("\n");
 
-    throw new Error(
+    throw new InvalidRecipeError(
       `Recipe "${recipeSlug}" is invalid (${fileLabel}):\n${details}`,
     );
   }

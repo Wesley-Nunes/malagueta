@@ -6,7 +6,7 @@ type StepOutlineProps = {
 };
 
 const RESOURCE_LABELS: Record<ResourceId, string> = {
-  cook: "Cook",
+  cook: "Hands-on",
   oven: "Oven",
   burner: "Burner",
   bowl: "Bowl",
@@ -21,7 +21,7 @@ export function StepOutline({ steps }: StepOutlineProps): ReactElement {
             {String(index + 1).padStart(2, "0")}
           </span>
           <div>
-            <p className="type-label-md text-ink">{step.name}</p>
+            <p className="type-label-sm text-ink">{step.name}</p>
             <p className="type-body-sm text-ink-secondary">
               {stepMeta(step)}
             </p>

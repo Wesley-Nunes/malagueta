@@ -53,6 +53,11 @@ describe("meal page", () => {
       cy.contains("li", title).should("be.visible");
     }
 
+    cy.contains("li", "Prepare and Season the Fish").should(
+      "contain.text",
+      "Hands-on · About 18 min",
+    );
+
     cy.contains("Generate plan").should("not.exist");
     cy.contains("Remove recipe").should("not.exist");
   });
@@ -61,8 +66,10 @@ describe("meal page", () => {
     cy.visit("/meals/does-not-exist");
 
     cy.contains("h1", "Recipe unavailable").should("be.visible");
-    cy.contains("was not found").should("be.visible");
-    cy.contains("Create the file or check the slug.").should("be.visible");
+    cy.contains(
+      "This recipe link is broken or the recipe was removed.",
+    ).should("be.visible");
+    cy.contains("content/recipes").should("not.exist");
     cy.contains("Remove recipe").should("not.exist");
   });
 });

@@ -2,13 +2,21 @@ import type { ReactElement, ReactNode } from "react";
 import type { Recipe } from "@/domain/recipe/schema";
 import { Topbar } from "@/components/topbar";
 import { countLabel } from "@/lib/count-label";
-import { getRecipe } from "@/lib/recipes";
+import {
+  getRecipe,
+  InvalidRecipeError,
+  RecipeNotFoundError,
+} from "@/lib/recipes";
 import { RecipeError } from "./recipe-error";
 import { RecipeSection } from "./recipe-section";
 
 type MealPageProps = {
   params: Promise<{ slug: string }>;
 };
+
+const RECIPE_UNAVAILABLE_TITLE = "Recipe unavailable";
+const MISSING_RECIPE_MESSAGE =
+  "This recipe link is broken or the recipe was removed.";
 
 export async function MealPage({
   params,
@@ -20,11 +28,13 @@ export async function MealPage({
   try {
     recipe = await getRecipe(slug);
   } catch (error) {
+    const copy = recipeErrorCopy(error);
+
     return (
       <MealPageShell>
         <p className="type-eyebrow text-ink-secondary">MEAL</p>
         <div className="mt-4">
-          <RecipeError message={errorMessage(error)} />
+          <RecipeError title={copy.title} message={copy.message} />
         </div>
       </MealPageShell>
     );
@@ -74,6 +84,24 @@ function MealHeader({ recipe }: { recipe: Recipe }): ReactElement {
   );
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function recipeErrorCopy(error: unknown): { title: string; message: string } {
+  if (error instanceof RecipeNotFoundError) {
+    return {
+      title: RECIPE_UNAVAILABLE_TITLE,
+      message: MISSING_RECIPE_MESSAGE,
+    };
+  }
+
+  if (error instanceof InvalidRecipeError) {
+    return {
+      title: RECIPE_UNAVAILABLE_TITLE,
+      message: `This recipe is invalid:\n${error.message}`,
+    };
+  }
+
+  // Never blank the page or surface a 500 for an unexpected loader failure.
+  return {
+    title: RECIPE_UNAVAILABLE_TITLE,
+    message: "This recipe could not be loaded. Try again.",
+  };
 }

@@ -1,0 +1,80 @@
+/*
+ * Design tokens from design/DESIGN.md.
+ *
+ * Only token definitions live here: @theme values generate the Tailwind
+ * colour, font, type-scale and breakpoint utilities; the :root block holds the
+ * fixed component sizes the design specifies in pixels.
+ */
+@theme {
+  /* Semantic colour tokens */
+  --color-app: #fcf5e1; /* color.bg.app */
+  --color-surface: #fdfaf3; /* color.bg.surface */
+  --color-subtle: #f6ecd1; /* color.bg.subtle */
+  --color-inset: #f2ebd8; /* color.bg.inset */
+  --color-ink: #362b24; /* color.text.primary */
+  --color-ink-secondary: #71685d; /* color.text.secondary */
+  --color-border-subtle: #d4cdbb; /* color.border.subtle */
+  --color-border-strong: #857c70; /* color.border.strong */
+  --color-focus: #d64b30; /* color.border.focus */
+  --color-urgent: #b8422a; /* color.attention.urgent */
+  --color-mark: #ada495; /* color.mocha.400, image.mark */
+
+  /* Type families */
+  --font-brand: var(--font-solway), ui-serif, Georgia, serif;
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: size / line height */
+  --text-wordmark: 24px;
+  --text-wordmark--line-height: 1.17;
+  --text-display-sm: 40px;
+  --text-display-sm--line-height: 1.1;
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 1.08;
+  --text-h1: 33px;
+  --text-h1--line-height: 1.21;
+  --text-h2: 28px;
+  --text-h2--line-height: 1.21;
+  --text-eyebrow: 11px;
+  --text-eyebrow--line-height: 1.27;
+  --text-body-lg: 19px;
+  --text-body-lg--line-height: 1.47;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 1.5;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 1.38;
+  --text-label-md: 16px;
+  --text-label-md--line-height: 1.25;
+  --text-label-sm: 13px;
+  --text-label-sm--line-height: 1.23;
+
+  /* Tracking */
+  --tracking-display: 0.8px;
+  --tracking-h1: 0.7px;
+  --tracking-h2: 0.6px;
+  --tracking-eyebrow: 0.7px;
+
+  /* Radii */
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-pill: 999px;
+
+  /* Breakpoints: tablet 768, desktop 1440 */
+  --breakpoint-tablet: 48rem;
+  --breakpoint-desktop: 90rem;
+}
+
+:root {
+  /* Fixed component sizes and page geometry */
+  --size-topbar-height: 64px;
+  --size-tag-height: 24px;
+  --size-numeric-column: 64px;
+  --size-measure: 620px;
+  --size-page-max: 1280px;
+  --size-image-stacked-height: 260px;
+  --size-image-split-width: 280px;
+  --size-image-split-height: 210px;
+  --size-image-wide-width: 420px;
+  --size-image-wide-height: 315px;
+  --size-error-card-width: 358px;
+}

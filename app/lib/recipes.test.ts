@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { getRecipe } from "./recipes";
-import { findAction, makeRecipe } from "../test/fixtures/recipe";
+import { InvalidRecipeError, RecipeNotFoundError } from "./recipe-errors";
+import { findAction, makeRecipe } from "../../test/fixtures/recipe";
 
 describe("getRecipe", () => {
   it("loads and validates the shipped recipe by slug", async () => {
@@ -45,7 +46,7 @@ describe("getRecipe", () => {
         optional: false,
       },
       {
-        name: "Garlic cloves, thinly sliced",
+        name: "Garlic, thinly sliced",
         quantity: 2,
         measurement: "clove",
         optional: false,
@@ -78,6 +79,7 @@ describe("getRecipe", () => {
       "..",
       "",
     ]) {
+      await expect(getRecipe(slug)).rejects.toThrow(RecipeNotFoundError);
       await expect(getRecipe(slug)).rejects.toThrow("Invalid recipe slug");
     }
   });
@@ -103,6 +105,9 @@ describe("getRecipe", () => {
       );
 
       await expect(getRecipe("wrong", directory)).rejects.toThrow(
+        InvalidRecipeError,
+      );
+      await expect(getRecipe("wrong", directory)).rejects.toThrow(
         'declares slug "right"',
       );
     });
@@ -115,11 +120,17 @@ describe("getRecipe", () => {
       );
 
       await expect(getRecipe("wrong", directory)).rejects.toThrow(
+        InvalidRecipeError,
+      );
+      await expect(getRecipe("wrong", directory)).rejects.toThrow(
         'declares slug "right"',
       );
     });
 
     it("reports a missing recipe with the path to check", async () => {
+      await expect(getRecipe("missing", directory)).rejects.toThrow(
+        RecipeNotFoundError,
+      );
       await expect(getRecipe("missing", directory)).rejects.toThrow(
         'Recipe "missing" was not found',
       );
@@ -133,6 +144,9 @@ describe("getRecipe", () => {
       );
 
       await expect(getRecipe("broken", directory)).rejects.toThrow(
+        InvalidRecipeError,
+      );
+      await expect(getRecipe("broken", directory)).rejects.toThrow(
         'Recipe "broken" is not valid JSON',
       );
     });
@@ -144,6 +158,9 @@ describe("getRecipe", () => {
         "utf8",
       );
 
+      await expect(getRecipe("broken", directory)).rejects.toThrow(
+        InvalidRecipeError,
+      );
       await expect(getRecipe("broken", directory)).rejects.toThrow(
         /Recipe "broken" is invalid[\s\S]*servings/,
       );
@@ -159,6 +176,9 @@ describe("getRecipe", () => {
         "utf8",
       );
 
+      await expect(getRecipe("old", directory)).rejects.toThrow(
+        InvalidRecipeError,
+      );
       await expect(getRecipe("old", directory)).rejects.toThrow(
         /schemaVersion must be 2/,
       );

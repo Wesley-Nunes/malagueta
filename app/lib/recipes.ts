@@ -4,13 +4,17 @@ import {
   RecipeSchema,
   RecipeSlugSchema,
   type Recipe,
-} from "../domain/recipe/schema";
+} from "../../domain/recipe/schema";
+import { InvalidRecipeError, RecipeNotFoundError } from "./recipe-errors";
 
 const DEFAULT_RECIPES_DIRECTORY = path.join(
   process.cwd(),
   "content",
   "recipes",
 );
+
+/** The single recipe 0.1.0 serves as the demo meal. */
+export const DEMO_RECIPE_SLUG = "oven-baked-fish-steaks-with-vegetables";
 
 function isFileNotFound(error: unknown): boolean {
   return (
@@ -42,7 +46,7 @@ export async function getRecipe(
   const parsedSlug = RecipeSlugSchema.safeParse(slug);
 
   if (!parsedSlug.success) {
-    throw new Error(
+    throw new RecipeNotFoundError(
       `Invalid recipe slug "${slug}". Slugs use lowercase letters, digits and single hyphens, for example "oven-baked-fish-steaks".`,
     );
   }
@@ -60,12 +64,12 @@ export async function getRecipe(
     contents = await readFile(filePath, "utf8");
   } catch (error) {
     if (isFileNotFound(error)) {
-      throw new Error(
+      throw new RecipeNotFoundError(
         `Recipe "${recipeSlug}" was not found at ${fileLabel}. Create the file or check the slug.`,
       );
     }
 
-    throw new Error(
+    throw new RecipeNotFoundError(
       `Recipe "${recipeSlug}" could not be read at ${fileLabel}: ${errorMessage(error)}`,
     );
   }
@@ -75,7 +79,7 @@ export async function getRecipe(
   try {
     data = JSON.parse(contents) as unknown;
   } catch (error) {
-    throw new Error(
+    throw new InvalidRecipeError(
       `Recipe "${recipeSlug}" is not valid JSON (${fileLabel}): ${errorMessage(error)}. Fix the syntax and try again.`,
     );
   }
@@ -86,7 +90,7 @@ export async function getRecipe(
       : undefined;
 
   if (typeof declaredSlug === "string" && declaredSlug !== recipeSlug) {
-    throw new Error(
+    throw new InvalidRecipeError(
       `Recipe file "${fileName}" declares slug "${declaredSlug}". The slug field must match the file name.`,
     );
   }
@@ -103,7 +107,7 @@ export async function getRecipe(
       })
       .join("\n");
 
-    throw new Error(
+    throw new InvalidRecipeError(
       `Recipe "${recipeSlug}" is invalid (${fileLabel}):\n${details}`,
     );
   }

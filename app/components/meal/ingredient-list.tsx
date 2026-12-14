@@ -17,7 +17,7 @@ export function IngredientList({
         return (
           <li
             key={`${formatted.name}-${index}`}
-            className="grid grid-cols-[var(--size-numeric-column)_1fr] items-start gap-x-2"
+            className="grid grid-cols-[var(--size-numeric-column)_1fr] items-center gap-x-2"
           >
             <span className="type-body-sm text-ink-secondary">
               {formatted.amount}

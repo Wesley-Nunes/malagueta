@@ -213,9 +213,11 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 | `NowLine` | — | — | 2×160 | Vertical clock marker |
 | `ErrorState` | Kind | MissingRecipe, InvalidRecipe | 360×134 | Recipe or field-level error block |
 | `StepOutline` | Density | Compact, Default | 360×62 | Read-only step summary; 64px number column |
-| `NowPanel` | Mode, State | Compact/Full × Waiting/Active/Overdue/CheckDoneness/Multiple/Complete | 390 wide, 72–98 high compact; 280/360 full, height content-driven | Current/next/complete panel |
+| `NowPanel` | Mode, State | Compact/Full × Waiting/Active/CheckDoneness/Multiple/Complete | 390 wide, 72–98 high compact; 280/360 full, height content-driven | Current/next/complete panel |
 | `InfeasibleNotice` | — | — | 390×211 | Conflict notice with recovery actions |
 | `RecipeSection` | Layout, Image | Stacked/Split/Wide × Present/Absent | 358×767 | Repeatable recipe block |
+
+`NowPanel` has no separate `Overdue` variant: the overdue presentation reuses `State=Active` with overdue eyebrow, timer, meta, and instruction copy; its geometry is unchanged.
 
 `RecipeSection` variants:
 
@@ -325,8 +327,8 @@ The plan timeline moves from resource lanes to step rows. Every change in one li
 | --- | --- |
 | `TimelineLane` | Retire. It is never instantiated on the Plan page; the step row is page composition (sticky label + track), not a component |
 | `TimelineBar` | No change: same four states and the `~` mark |
-| `NowLine` | No change: instance height follows the rows region (220px in the reference) |
-| Tokens | Add `size.128`; `size.timeline.label.width` 96 → 128; rename `size.lane.height` → `size.timeline.row.height`; add `timeline.row.height`, `timeline.row.label`, `timeline.row.label.complete`, `timeline.row.label.bg`; retire `timeline.lane.*` |
+| `NowLine` | No change: 2px `nowline.width` / `nowline.color`; instance height follows the rows region (220px in the reference) |
+| Tokens | Add `size.128`; `size.timeline.label.width` 96 → 128; rename `size.lane.height` → `size.timeline.row.height` and `timeline.lane.height` → `timeline.row.height`; add `timeline.row.label`, `timeline.row.label-complete`, `timeline.row.label-bg`; retire `timeline.lane.bg`, `timeline.lane.border`, `timeline.grid`, `timeline.axis.width`, `color.timeline.grid`, `size.timeline.axis.width` |
 | Frames | All 12 plan frames: five step rows, the reference meal, step names in the label column, no resource words, card height 308, step list renumbered `01`–`05` |
 | Exports | All 12 plan frames re-rendered |
 
@@ -530,7 +532,6 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `color.timeline.bar.active` | `color.tangerine.500` | #D64B30 |
 | `color.timeline.bar.complete` | `color.mocha.600` | #857C70 |
 | `color.timeline.bar.overdue` | `color.tangerine.700` | #B8422A |
-| `color.timeline.grid` | `color.mocha.200` | #D4CDBB |
 
 #### Spacing and radius
 
@@ -568,7 +569,6 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `size.tag.height` | `size.24` | 24 |
 | `size.bar.height` | `size.28` | 28 |
 | `size.status.height` | `size.28` | 28 |
-| `size.timeline.axis.width` | `size.32` | 32 |
 | `size.timeline.row.height` | `size.40` | 40 |
 | `size.target.min` | `size.44` | 44 |
 | `size.control.height` | `size.48` | 48 |
@@ -732,18 +732,18 @@ Each component token references a semantic token; the resolved value is shown fo
 | `timeline.bar.radius` | `radius.4` | 4 |
 | `timeline.estimate.mark` | `color.text.on-accent` | #FDFAF3 |
 | `timeline.estimate.mark-muted` | `color.text.secondary` | #71685D |
-| `timeline.axis.width` | `size.timeline.axis.width` | 32 |
 | `timeline.label.width` | `size.timeline.label.width` | 128 |
-| `timeline.grid` | `color.timeline.grid` | #D4CDBB |
 | `timeline.bar.upcoming` | `color.timeline.bar.upcoming` | #D4CDBB |
 | `timeline.bar.active` | `color.timeline.bar.active` | #D64B30 |
 | `timeline.bar.complete` | `color.timeline.bar.complete` | #857C70 |
 | `timeline.bar.overdue` | `color.timeline.bar.overdue` | #B8422A |
 | `timeline.now.line` | `color.attention.now` | #D64B30 |
 | `timeline.row.label` | `color.text.primary` | #362B24 |
-| `timeline.row.label.complete` | `color.text.secondary` | #71685D |
-| `timeline.row.label.bg` | `color.bg.surface` | #FDFAF3 |
+| `timeline.row.label-complete` | `color.text.secondary` | #71685D |
+| `timeline.row.label-bg` | `color.bg.surface` | #FDFAF3 |
 | `timeline.label.text` | `color.text.secondary` | #71685D |
+
+`timeline.now.line` remains in the token set as an alias of `color.attention.now`; the `NowLine` component instance binds `nowline.width` and `nowline.color`, which resolve to the same 2px line and #D64B30.
 
 #### `step.*`
 

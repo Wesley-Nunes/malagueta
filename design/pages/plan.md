@@ -136,15 +136,15 @@ The timeline is a read-only Gantt view of the plan's steps. It answers "which st
 - Surface `color.bg.surface`, 1px `color.border.subtle` border, radius 8, no shadow.
 - Header 40px: `TIMELINE` eyebrow at 16px inset; the window range `18:30–20:00` in `type.body.sm` at x=140, above the action track; `Jump to now` right-aligned at 16px inset on mobile when the track overflows.
 - The card's content has 12px left and right insets. The 128px step label column is sticky at the left; the track scrolls beneath it.
-- Height is content-driven: header 40 + tick row 16 + 8 + rows + 12 bottom inset. The five reference rows (232px) give 308px.
+- Height is content-driven: header 40 + tick row 18 + 6 + rows + 12 bottom inset. The five reference rows (232px) give 308px.
 
 ### Rows
 
 - One row per **step** that has at least one action in the window. No resource rows and no component rows.
 - Rows are ordered by the step's first action start; the step list below the timeline uses the same order.
 - Row anatomy: a 128px sticky label column holding the step name, then the track. The label is 13/500 `timeline.row.label`, primary, left-aligned and vertically centered, wrapping inside 120px (the 128px column less the 8px gap). The row is 40px; a label that needs a third line grows the row instead of truncating.
-- The label column is opaque (`timeline.row.label.bg`, the card surface), so bars pass beneath it when the track scrolls.
-- Row state follows the step: Idle and Active keep the label primary, Complete sets it secondary (`timeline.row.label.complete`). Rows carry no decorative background, border, or icon.
+- The label column is opaque (`timeline.row.label-bg`, the card surface), so bars pass beneath it when the track scrolls.
+- Row state follows the step: Idle and Active keep the label primary, Complete sets it secondary (`timeline.row.label-complete`). Rows carry no decorative background, border, or icon.
 - Bar band: 28px high, vertically centered in the 40px row. Bars are positioned by absolute clock time: `x = labelWidth + (start − windowStart) × pxPerMin`; `width = durationMin × pxPerMin`, with a 2px floor and no artificial minimum that would overlap the next action. A one-minute action is a 4px sliver on mobile and a 3px sliver on tablet; its accessible name and the step meta carry the exact time.
 - Actions inside one step are adjacent and touch exactly; they never overlap. An overlap inside a row is a scheduling bug, not a visual state.
 - The timeline carries no resource words. The row label is the step name; resources appear only in the detail copy below.
@@ -161,7 +161,7 @@ The window starts at the first action start rounded down to the previous 30 minu
 
 - Mobile uses a fixed 4 px/min scale so bars keep a consistent size while the track scrolls.
 - Tablet and desktop scale the track to the viewport, `pxPerMin = track viewport ÷ window minutes`, so the reference window fits without scrolling. The scale has a 2 px/min floor; below it the track scrolls horizontally and `Jump to now` appears, exactly as on mobile.
-- A 16px tick row sits at the top of the scroll viewport, above the first step row. A 30-minute tick sits at every 30 minutes; labels are 13/400 `timeline.label.text`, the first left-aligned to the track start, the last right-aligned to the track end.
+- A tick row sits at the top of the scroll viewport, above the first step row. Labels are 13/400 `timeline.label.text` in an 18px line box at y=40, and the rows start at y=64. A 30-minute tick sits at every 30 minutes; the first is left-aligned to the track start, the last right-aligned to the track end, and intermediate ticks are centred on their time.
 - Rows are 40px high, 8px apart.
 
 ### Bar states
@@ -175,13 +175,13 @@ The window starts at the first action start rounded down to the previous 30 minu
 
 An estimated action never becomes Overdue: past its planned end and unchecked it stays Active, and its row and the now panel show Check doneness. A not-yet-started action whose planned window has passed stays Upcoming; it is blocked behind the current action, not late on its own.
 
-Bars carry no text, with one exception: an estimated action's bar carries a `~` mark inside its right end. The mark is hidden by default and shown only on estimated bars: `timeline.estimate.mark-muted` (`#71685D`) on Upcoming, and `timeline.estimate.mark` (`#FDFAF3`) on Active, Complete, and Overdue. It is part of the bar's accessible name, never a separate focus stop, and it does not change the bar's width or position. It tells the cook that the bar's width is a plan, not a promise; the criterion in the step and panel explains what to look for.
+Bars carry no text, with one exception: an estimated action's bar carries a `~` mark inside its right end. The mark is hidden by default and shown only on estimated bars: `timeline.estimate.mark-muted` (`#71685D`) on Upcoming, and `timeline.estimate.mark` (`#FDFAF3`) on Active, Complete, and Overdue. The mark is omitted when the bar is narrower than 12px (the one- and two-minute slivers), while `About` remains in the accessible name. It is part of the bar's accessible name, never a separate focus stop, and it does not change the bar's width or position. It tells the cook that the bar's width is a plan, not a promise; the criterion in the step and panel explains what to look for.
 
 Their accessible name is `{action name}, {start}–{end}, {resource(s)}, {state}`. An estimated bar prefixes `About` to the time range (`About 18:47–18:52`). Resources use the interface words from [Detail copy](#detail-copy) — `Hands-on`, `Oven`, `Burner`, `Bowl`, joined with ` + ` — and an action with no resource reads `Waiting`.
 
 ### Now line
 
-- 2px vertical line, `color.timeline.now.line` (`#D64B30`), spanning the bar bands of every row: from the top of the first row's bar to the bottom of the last row's bar. Five 40px rows 8px apart give 220px in the reference.
+- 2px vertical line using the `NowLine` component tokens `nowline.width` and `nowline.color` (`{color.attention.now}`, `#D64B30`), spanning the bar bands of every row: from the top of the first row's bar to the bottom of the last row's bar. Five 40px rows 8px apart give 220px in the reference.
 - Positioned at `labelWidth + (now − windowStart) × pxPerMin`. It stays inside the track, so it never crosses a step label.
 - Visible in In progress, Behind schedule, and Complete. Hidden in Before start because no action has started; the panel carries the countdown.
 - In Complete the line sits at the serve time.
@@ -213,11 +213,12 @@ The step list is the only place where actions are completed.
 - 358px mobile, 416px tablet, 872px desktop.
 - Surface `color.bg.surface`, 1px `color.border.subtle`, radius 8, no shadow.
 - Padding 16px. Collapsed height 78px. Expanded height is content-driven:
-  - 276px reference when the description wraps to three lines and one estimated action row is open (tablet).
-  - 214px reference when the description is hidden and one estimated action row is expanded (mobile In progress and Check doneness frames).
-  - 228px reference when it wraps to one line (desktop).
+  - 316px on tablet In progress when the description wraps to three lines and two estimated action rows are open (80px + 8px gap + 62px).
+  - 254px on mobile In progress and Check doneness when the description is hidden and two estimated action rows are open (80px each, criteria wrapping to two lines).
+  - 250px on desktop In progress when the description is one line and two estimated action rows are open (62px each).
+  - 158px on desktop Behind schedule with a one-line description and one fixed overdue row (40px); 126px on mobile Behind schedule with the description hidden and the fixed overdue row (40px).
   - The row grows with its description and action rows; it never clips.
-- Active row border is 2px `color.attention.now` (`#D64B30`). All other rows use the 1px subtle border.
+- ActiveExpanded row border is 2px `color.attention.now` (`#D64B30`). All other rows, including ActiveCollapsed, use the 1px subtle border.
 - Header: step number `01` in 11/500 secondary; title 16/500 primary; disclosure `Details` / `Hide` in 13/400 secondary, right-aligned.
 - Meta line 13/400 secondary, 8px below the title.
 
@@ -243,7 +244,7 @@ The active step auto-expands on load and after an action is checked. Every other
 
 1. Header and meta.
 2. Description prose in 16/24 secondary. Lorem ipsum is allowed here only.
-3. Action rows, 8px apart. A fixed action is 40px high; an estimated action grows with its criterion line (80px in the reference when the criterion wraps to two lines).
+3. Action rows, 8px apart. A fixed action is 40px high; an estimated action grows with its criterion line (62px when the criterion is one line, 80px when it wraps to two lines).
 
 Action row anatomy: checkbox 24×24 at the left; action name 13/500; meta 13/400 right-aligned (resource word and duration, or the live state). Row padding 8px. The checkbox hit target is at least 44×44 even though the box is 24×24.
 
@@ -255,7 +256,7 @@ Every action declares whether its duration is **fixed** or **estimated** (see th
 - An estimated action shows an approximate duration with `About`, and adds a criterion line: `Hands-on · About 5 min`, `Now · About 3 min left`.
 - The resource word follows [Detail copy](#detail-copy): `Hands-on` for the cook, `Oven`, `Burner`, `Bowl` for equipment, joined with ` + ` for multiples, and `Waiting` when the action consumes no resource.
 - The criterion sits on its own line rather than inline after the duration. Inline criteria produce ragged meta columns and long single lines; the separate line keeps the checkbox, name, and meta aligned and lets the criterion wrap.
-- The criterion line sits under the name, 32px from the row's left edge (aligned with the action name), 13/400 `color.text.secondary`, full row width, and wraps freely. It reads as a sentence: `All vegetables are distributed throughout the baking dish`.
+- The criterion line sits under the name, aligned with the action name, 13/400 `color.text.secondary`, and fills the row's inner width; it wraps freely. It reads as a sentence: `All vegetables are distributed throughout the baking dish`.
 - The criterion is always visible while the action is unchecked; it is not a tooltip or a disclosure. The row grows to fit it, and the step reflows below.
 - An estimated action never shows an overtime counter. `About` plus the criterion is the whole contract; the cook decides when it is done.
 
@@ -332,13 +333,14 @@ The panel always has a surface fill, 1px subtle border, radius 8, and the single
 
 | State | Eyebrow | Timer / time | Title | Meta | Upcoming |
 | --- | --- | --- | --- | --- | --- |
-| Waiting | `NEXT AT 18:37` (compact) / `NEXT` (full) | `in 7 min` (compact only) | `Pat the fish dry` | `Hands-on · About 1 min` | The two actions after the waiting action |
+| Waiting | `NEXT AT 18:37` (compact) / `NEXT` (full) | `in 7 min` (compact only) | `Pat the fish dry` | `Hands-on · About 1 min` | The next three actions |
 | Active | `NOW` | `3:00` | `Arrange the vegetables` | `About 3 min left · Hands-on + Bowl`; the criterion replaces the instruction when the action is estimated | The next three actions |
 | Overdue | `OVERDUE BY 2 MIN` (compact) / `OVERDUE` (full) | `+2:00` | `Preheat the oven` | `Overdue by 2 min · Oven` | The next three actions |
 | Check doneness | `CHECK DONENESS` | Hidden | `Arrange the vegetables` | `Check doneness · Hands-on + Bowl`; the criterion is the instruction | The next three actions |
 | Complete | `COMPLETE` (compact) / `SUMMARY` (full) | `19:30` | `Meal complete` | `Served at 19:30 · 3 components · 5 steps` | Replaced by the completion note |
 
 - **Timer format:** remaining time is `M:SS` (`3:00`); the waiting countdown is `in N min`; overtime is `+M:SS` (`+2:00`). The countdown and the compact time are 16/500 primary; the full panel shows 28/500 primary for Active and Overdue and the serve time for Complete. The full waiting panel has no countdown: the `PlanStatus` pill beside `PLAN` already states when the plan starts.
+- **Overdue implementation:** the `NowPanel` component has no separate `Overdue` variant in Penpot; Overdue keeps the geometry of `State=Active` and overrides the eyebrow, timer, meta, and instruction copy.
 - **Resource word:** the panel meta always names the resource after the state: `Hands-on · About 1 min`, `About 3 min left · Hands-on + Bowl`, `Overdue by 2 min · Oven`, `Check doneness · Hands-on + Bowl`. Unlike an action row, the panel keeps the resource while the action is live, because the panel names what is running; an action with no resource reads `Waiting`. The words follow [Detail copy](#detail-copy).
 - **Instruction:** the full Active and Overdue panels show one short instruction (16/24 secondary). It is the "look" cue for the current action; for an estimated action the instruction *is* the criterion. Check doneness uses the same slot for the criterion. Lorem ipsum is allowed here only.
 - **Check doneness:** the panel promotes the estimated action once its planned end has passed. It shows no timer and no overtime count: the criterion is the instruction, and the cook decides when the action is done. The compact panel grows to 92px (it has no timer row; an active estimated action with a timer is 98px) so the criterion sits as a third line; the full panel uses its existing instruction slot. The title stays the action name, so the panel still says what is being checked. The status stays `In progress`; this state never becomes Overdue or Behind schedule by itself.
@@ -464,13 +466,13 @@ Reset returns the plan to Before start and clears action completion. It never ch
 | --- | --- |
 | Topbar | `Topbar` Context=Plan + `Wordmark` |
 | Page status | `PlanStatus` State=BeforeStart/InProgress/BehindSchedule/Complete |
-| Mobile now panel | `NowPanel` Mode=Compact, State=Waiting/Active/Overdue/CheckDoneness/Complete |
-| Rail now panel | `NowPanel` Mode=Full, State=Waiting/Active/Overdue/CheckDoneness/Complete |
+| Mobile now panel | `NowPanel` Mode=Compact, State=Waiting/Active/CheckDoneness/Complete; Overdue reuses Active with overdue copy |
+| Rail now panel | `NowPanel` Mode=Full, State=Waiting/Active/CheckDoneness/Complete; Overdue reuses Active with overdue copy |
 | Current action | `NowAction` State=Active/Ready/Overdue/CheckDoneness |
 | Upcoming rows | `NextAction` |
 | Timeline card | Page composition; tick row and step rows, with `TimelineBar` and `NowLine` instances |
 | Timeline rows | Page composition (opaque step label + track); no row component in 0.1.0 |
-| Timeline bars | `TimelineBar` State=Upcoming/Active/Complete/Overdue; estimated bars show the `~` mark |
+| Timeline bars | `TimelineBar` State=Upcoming/Active/Complete/Overdue; estimated bars show the `~` mark when the bar is at least 12px wide |
 | Now line | `NowLine` |
 | Steps | `StepRow` State=Collapsed/Expanded/ActiveCollapsed/ActiveExpanded/Complete/Partial |
 | Actions | `ActionRow` State=Unchecked/Active/Ready/Overdue/CheckDoneness/Checked + `Checkbox` |
@@ -495,4 +497,4 @@ Reset returns the plan to Before start and clears action completion. It never ch
 
 All files are in [`exports/`](exports/).
 
-Every frame is drawn from the reference meal in [Reference meal](#reference-meal): window `18:30–20:00`, five step rows, eleven actions. The mobile frames export the page at scroll top, so they show the now panel and the whole five-row timeline; the step list starts at y=652, the first two collapsed steps are visible, and the active step (03) falls below the 844 fold. The expanded action rows are demonstrated on `plan-tablet-in-progress.png` and `plan-desktop-in-progress.png`; on mobile they are reached through `Open`.
+Every frame is drawn from the reference meal in [Reference meal](#reference-meal): window `18:30–20:00`, five step rows, eleven actions. Every execution frame shows all five timeline rows above its viewport fold; the infeasible frames replace the timeline with the notice. Page exports are taken at scroll top, so the step list continues below the fold where its content exceeds the frame; in the mobile In progress frame the step list starts at y=652 and the active step 03 begins at y=824. The `ActiveExpanded` step is shown on `plan-tablet-in-progress.png` and `plan-desktop-in-progress.png`, and its lower action rows continue below the 1024px and 900px folds. On mobile the active step is reached through `Open`; `plan-mobile-behind-schedule.png` shows a complete expanded fixed-action step above the fold.

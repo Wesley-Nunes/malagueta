@@ -58,7 +58,9 @@ describe("meal page", () => {
       "Hands-on · About 18 min",
     );
 
-    cy.contains("Generate plan").should("not.exist");
+    cy.contains("button", "Generate plan").should("be.visible");
+    cy.get("input#serve-time").should("have.value", "19:00");
+    cy.contains("We schedule backwards from this time.").should("be.visible");
     cy.contains("Remove recipe").should("not.exist");
   });
 

@@ -8,10 +8,12 @@ import { RecipeSection } from "./recipe-section";
 
 type MealPageProps = {
   params: Promise<{ slug: string }>;
+  initialServeTime: string;
 };
 
 export async function MealPage({
   params,
+  initialServeTime,
 }: MealPageProps): Promise<ReactElement> {
   const { slug } = await params;
 
@@ -34,7 +36,7 @@ export async function MealPage({
 
   return (
     <>
-      <MealHeader recipe={recipe} />
+      <MealHeader recipe={recipe} initialServeTime={initialServeTime} />
       <div className="mt-5 tablet:mt-8">
         <RecipeSection recipe={recipe} index={1} />
       </div>

@@ -34,7 +34,7 @@ export default async function MealLayout({
   return (
     <>
       <Topbar context={context} />
-      <main className="mx-auto w-full max-w-[var(--size-page-max)] px-4 pb-16 pt-4 tablet:px-6 tablet:pt-6 desktop:px-0 desktop:pt-8">
+      <main className="mx-auto w-full max-w-[var(--size-page-max)] px-4 pb-[104px] pt-4 tablet:px-6 tablet:pb-16 tablet:pt-6 desktop:px-0 desktop:pt-8">
         {children}
       </main>
     </>

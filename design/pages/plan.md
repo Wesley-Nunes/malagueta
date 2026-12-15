@@ -20,7 +20,7 @@ It is functional, not editorial. The meal page decides what to cook; this page r
 | Breakpoint | Frame | Size | State |
 | --- | --- | --- | --- |
 | Mobile | `Plan / Mobile / Before start` | 390×844 | Waiting for the first action |
-| Mobile | `Plan / Mobile / In progress` | 390×844 | Active action, on time, one estimated action |
+| Mobile | `Plan / Mobile / In progress` | 390×844 | Active action, on time, two estimated actions |
 | Mobile | `Plan / Mobile / Check doneness` | 390×844 | Estimated action past its planned end |
 | Mobile | `Plan / Mobile / Behind schedule` | 390×844 | Fixed action, 2 min overdue |
 | Mobile | `Plan / Mobile / Complete` | 390×844 | All actions done |
@@ -142,12 +142,12 @@ The timeline is a read-only Gantt view of the plan's steps. It answers "which st
 
 - One row per **step** that has at least one action in the window. No resource rows and no component rows.
 - Rows are ordered by the step's first action start; the step list below the timeline uses the same order.
-- Row anatomy: a 128px sticky label column holding the step name, then the track. The label is 13/500 `timeline.row.label`, primary, left-aligned and vertically centered, wrapping inside 120px (the 128px column less the 8px gap). The row is 40px; a label that needs a third line grows the row instead of truncating.
+- Row anatomy: a 128px sticky label column holding the step name, then the track. The label uses `type.label.sm` (13/500) and `timeline.row.label` (primary), left-aligned and vertically centered, wrapping inside 120px (the 128px column less the 8px gap). The row is 40px; a label that needs a third line grows the row instead of truncating.
 - The label column is opaque (`timeline.row.label-bg`, the card surface), so bars pass beneath it when the track scrolls.
 - Row state follows the step: Idle and Active keep the label primary, Complete sets it secondary (`timeline.row.label-complete`). Rows carry no decorative background, border, or icon.
 - Bar band: 28px high, vertically centered in the 40px row. Bars are positioned by absolute clock time: `x = labelWidth + (start − windowStart) × pxPerMin`; `width = durationMin × pxPerMin`, with a 2px floor and no artificial minimum that would overlap the next action. A one-minute action is a 4px sliver on mobile and a 3px sliver on tablet; its accessible name and the step meta carry the exact time.
 - Actions inside one step are adjacent and touch exactly; they never overlap. An overlap inside a row is a scheduling bug, not a visual state.
-- The timeline carries no resource words. The row label is the step name; resources appear only in the detail copy below.
+- The timeline's visible labels carry no resource words. The row label is the step name; resources appear only in the detail copy below and in the bars' accessible names.
 
 ### Window and scale
 
@@ -229,7 +229,7 @@ The step list is the only place where actions are completed.
 | Collapsed | `3 actions · 18 min` (`1 action · 20 min` for one) | `Details` | Hidden |
 | Active collapsed | `1 of 3 done · 6 min left` | `Details` | Hidden |
 | Active expanded | `1 of 3 done · 6 min left` | `Hide` | Description + action rows |
-| Active expanded, estimated | `0 of 2 done · About 3 min left` (or `0 of 2 done · Check doneness` once past the planned end) | `Hide` | Description + action rows, criterion visible |
+| Active expanded, estimated | `0 of 2 done · About 6 min left` (or `0 of 2 done · Check doneness` once past the planned end) | `Hide` | Description + action rows, criterion visible |
 | Active expanded, overdue | `0 of 1 done · 2 min overdue` | `Hide` | Description + action row, urgent meta |
 | Complete | `Done · 18 min` | `Details` | Hidden |
 | Partial | `2 of 3 done` | `Details` | Hidden; not rendered in 0.1.0 |
@@ -279,7 +279,7 @@ This state never reads as overdue: no `Overdue` word, no urgent colour on the na
 
 Duration changes only the meta text and whether the criterion line is present; it never changes the checkbox, name, or meta column. Estimated rows are listed separately because they have a criterion, not a different layout.
 
-The reference active step is `03 Prepare the Vegetables` at 18:49: `0 of 2 done · About 3 min left`, with the active estimated action `Arrange the vegetables · Now · About 3 min left · All vegetables are distributed throughout the baking dish` and the unchecked action `Season the vegetables · Hands-on + Bowl · About 3 min`. A checked action stays visible while the step is expanded; it is not removed.
+The reference active step is `03 Prepare the Vegetables` at 18:49: `0 of 2 done · About 6 min left`, with the active estimated action `Arrange the vegetables · Now · About 3 min left · All vegetables are distributed throughout the baking dish` and the unchecked action `Season the vegetables · Hands-on + Bowl · About 3 min`. A checked action stays visible while the step is expanded; it is not removed.
 
 The reference action that consumes no resource is `Marinate the fish` in step `01`: `Waiting · 15 min` while unchecked, `Now · 15 min left` once it is the promoted action, and `Done · 15 min` when checked.
 
@@ -310,7 +310,7 @@ Resource words are interface copy, not domain terms. One vocabulary is used in t
 | `bowl` | `Bowl` |
 
 - Multiple resources join with ` + ` in the action's declared order, with the cook first: `Hands-on + Bowl`.
-- An action with no resource reads `Waiting`: `Waiting · 15 min` while unchecked, `Overdue by 2 min · Waiting` in an overdue panel.
+- An action with no resource reads `Waiting`: `Waiting · 15 min` while unchecked, `Overdue by 2 min · Waiting` in an overdue panel. The reference action is `Marinate the fish` in step `01`; no 0.1.0 frame expands that step while it is unchecked, so `Waiting` is defined by this rule rather than shown in an export.
 - `Hands-on` is always hyphenated and capitalised; the equipment words are capitalised common nouns.
 - A live state word replaces the resource in an action row once the action is active, ready, overdue, or checked: `Now · About 3 min left`, `Ready · 20 min`, `Overdue · 2 min`, `Done · 20 min`. The resource word returns only when the action is unchecked and not live. The now panel keeps the resource while the action is live (see [Now panel](#now-panel)).
 - The step outline on the meal page uses the same words in its resource/duration meta; that page's frames are re-exported with its own ticket.
@@ -318,7 +318,7 @@ Resource words are interface copy, not domain terms. One vocabulary is used in t
 
 ## Now panel
 
-The now panel is the glance layer. It has two modes and five states.
+The now panel is the glance layer. In Penpot it is one component with `Mode=Compact/Full` and `State=Waiting/Active/CheckDoneness/Multiple/Complete`; the page presents five states below, with Overdue reusing `State=Active` copy.
 
 ### Modes
 
@@ -344,7 +344,7 @@ The panel always has a surface fill, 1px subtle border, radius 8, and the single
 - **Resource word:** the panel meta always names the resource after the state: `Hands-on · About 1 min`, `About 3 min left · Hands-on + Bowl`, `Overdue by 2 min · Oven`, `Check doneness · Hands-on + Bowl`. Unlike an action row, the panel keeps the resource while the action is live, because the panel names what is running; an action with no resource reads `Waiting`. The words follow [Detail copy](#detail-copy).
 - **Instruction:** the full Active and Overdue panels show one short instruction (16/24 secondary). It is the "look" cue for the current action; for an estimated action the instruction *is* the criterion. Check doneness uses the same slot for the criterion. Lorem ipsum is allowed here only.
 - **Check doneness:** the panel promotes the estimated action once its planned end has passed. It shows no timer and no overtime count: the criterion is the instruction, and the cook decides when the action is done. The compact panel grows to 92px (it has no timer row; an active estimated action with a timer is 98px) so the criterion sits as a third line; the full panel uses its existing instruction slot. The title stays the action name, so the panel still says what is being checked. The status stays `In progress`; this state never becomes Overdue or Behind schedule by itself.
-- **Upcoming:** rows of clock time (13/500), action name (13/400), duration (13/400 secondary). The active action is not repeated in the list. A duration of `—` is used only for `Serve` and other zero-duration actions.
+- **Upcoming:** rows of clock time (13/500), action name (13/400), duration (13/400 secondary; estimated durations read `About X min`). The active action is not repeated in the list. A duration of `—` is used only for `Serve` and other zero-duration actions.
 - **Compact action:** `Open` scrolls to and expands the matching step. On Complete, the action is `View meal` and navigates to `/meals/[slug]`.
 - **Completion note (full):** `All actions are done. The timeline and steps stay available below.` in 13/400 secondary.
 - **`Mode=Full, State=Multiple`** exists in `_components` for concurrent promoted actions. 0.1.0 promotes one action at a time; the other concurrent work is visible in the timeline. Do not render the Multiple layout on this page yet.
@@ -379,16 +379,16 @@ Rows are 26px apart. Labels and values are 13/400; labels secondary, values prim
 
 - One action is promoted. Its step is active and expanded.
 - Compact copy: `NOW`, `3:00`, `Arrange the vegetables`, criterion `All vegetables are distributed throughout the baking dish` as the third line, `Open`. Because the promoted action is estimated and carries the timer row, the compact panel is 98px.
-- Full copy: `NOW`, timer `3:00`, title `Arrange the vegetables`, meta `About 3 min left · Hands-on + Bowl`, instruction `All vegetables are distributed throughout the baking dish` (the criterion for an estimated action), then `UPCOMING` with `18:52 Season the vegetables 3 min`, `18:55 Arrange the fish over the vegetables 2 min`, `18:57 Finish assembling the dish 2 min`.
+- Full copy: `NOW`, timer `3:00`, title `Arrange the vegetables`, meta `About 3 min left · Hands-on + Bowl`, instruction `All vegetables are distributed throughout the baking dish` (the criterion for an estimated action), then `UPCOMING` with `18:52 Season the vegetables About 3 min`, `18:55 Arrange the fish over the vegetables About 2 min`, `18:57 Finish assembling the dish About 2 min`.
 - Timeline: rows 01 and 02 carry Complete and Active bars, row 03 the promoted estimated bar with the `~` mark, rows 04 and 05 Upcoming bars. Now line at 18:49.
-- The promoted action is estimated so both action treatments are visible on one frame: `03 Prepare the Vegetables` ActiveExpanded with `0 of 2 done · About 3 min left`, one active estimated action `Arrange the vegetables · Now · About 3 min left · All vegetables are distributed throughout the baking dish`, and one unchecked action `Season the vegetables · Hands-on + Bowl · About 3 min`. Steps `04` and `05` are Collapsed.
+- The promoted action is estimated so both action treatments are visible on one frame: `03 Prepare the Vegetables` ActiveExpanded with `0 of 2 done · About 6 min left`, one active estimated action `Arrange the vegetables · Now · About 3 min left · All vegetables are distributed throughout the baking dish`, and one unchecked action `Season the vegetables · Hands-on + Bowl · About 3 min`. Steps `04` and `05` are Collapsed.
 - Concurrent work stays visible but unpromoted: step `01` is ActiveCollapsed with `2 of 3 done · 6 min left` (the fish is marinating, `Waiting`), step `02` is ActiveCollapsed with `0 of 1 done · 10 min left` (the oven is preheating), and their bars stay Active in the timeline.
 
 ### Check doneness
 
 - The promoted action is estimated and past its planned end, still unchecked. The plan is not overdue: there is no `Overdue` copy, no urgent name colour, and the status stays `In progress`.
 - Compact copy: eyebrow `CHECK DONENESS`, no timer, title `Arrange the vegetables`, criterion `All vegetables are distributed throughout the baking dish` as the third line. The panel is 92px so the criterion is never clipped; the steps start below its real height.
-- Full copy: eyebrow `CHECK DONENESS`, `In progress` pill, title `Arrange the vegetables`, meta `Check doneness · Hands-on + Bowl`, criterion in the instruction slot, then `UPCOMING` with the next three planned actions, starting `Season the vegetables 3 min`.
+- Full copy: eyebrow `CHECK DONENESS`, `In progress` pill, title `Arrange the vegetables`, meta `Check doneness · Hands-on + Bowl`, criterion in the instruction slot, then `UPCOMING` with the next three planned actions, starting `Season the vegetables About 3 min`.
 - Step: `03 Prepare the Vegetables` ActiveExpanded, meta `0 of 2 done · Check doneness`, description hidden to protect the glance, one `Check doneness` row and one unchecked action row. The row keeps the checkbox and the action name, shows `Check doneness` in the meta and the criterion below; it never shows an overtime counter.
 - Timeline: the estimated bar is still Active (tangerine) with the `~` mark; the now line at 18:56 has passed the bar's right edge (18:52). The bar is not repainted Overdue.
 - Checking `Check doneness` marks the estimated bar Complete at its planned geometry and promotes the next action exactly as in In progress. The bar does not grow into the next action's slot; the now line stays past its planned end as the record that the action ran long.
@@ -398,7 +398,7 @@ Rows are 26px apart. Labels and values are 13/400; labels secondary, values prim
 - The same composition as In progress with overdue treatment. The state is decided by comparing the current action's planned end with the clock, not by a manual toggle.
 - The promoted action is `Preheat the oven`, fixed, planned 18:39–18:59; at 19:01 it is 2 minutes overdue and still unchecked.
 - Compact copy: `OVERDUE BY 2 MIN`, `+2:00`, `Preheat the oven`, `Open`.
-- Full copy: `OVERDUE`, `Behind schedule`, `Preheat the oven`, timer `+2:00`, meta `Overdue by 2 min · Oven`, instruction `Preheat the oven to 200 °C.`, then `UPCOMING` with `18:59 Bake covered 20 min`, `19:19 Check the fish 1 min`, `19:20 Finish baking if necessary 10 min` — the plan's next actions in planned order, unchanged by the delay. The times may sit in the past because 0.1.0 records the delay instead of rewriting the schedule.
+- Full copy: `OVERDUE`, `Behind schedule`, `Preheat the oven`, timer `+2:00`, meta `Overdue by 2 min · Oven`, instruction `Preheat the oven to 200 °C.`, then `UPCOMING` with `18:59 Bake covered About 20 min`, `19:19 Check the fish About 1 min`, `19:20 Finish baking if necessary About 10 min` — the plan's next actions in planned order, unchanged by the delay. The times may sit in the past because 0.1.0 records the delay instead of rewriting the schedule.
 - Step `02 Preheat the Oven` is ActiveExpanded with `0 of 1 done · 2 min overdue` and one Overdue action row `Preheat the oven · Overdue · 2 min`. Steps `01`, `03` and `04` are Complete; step `05` is Collapsed with `3 actions · 31 min`.
 - The overdue bar uses `#B8422A`; the now line sits at 19:01. Step `05`'s planned bars stay Upcoming because they depend on the preheat: 0.1.0 does not reschedule the plan in the page.
 - Behind schedule is not a modal or a banner. The user keeps cooking; the page only changes emphasis.
@@ -410,7 +410,7 @@ Rows are 26px apart. Labels and values are 13/400; labels secondary, values prim
 - Full copy: `SUMMARY`, `Complete`, `Meal complete`, `Served at 19:30 · 3 components · 5 steps`, note `All actions are done. The timeline and steps stay available below.`
 - Every step is Complete and collapsed (`Done · X min`). Details remain available.
 - `Reset plan` remains available: desktop in the header, tablet in the rail, mobile after the steps.
-- The timeline stays visible for reference; it is not replaced by a summary image. On mobile the timeline is horizontally scrolled to the window end so the now line at 19:30 and the final bars are visible.
+- The timeline stays visible for reference; it is not replaced by a summary image. On mobile the timeline is horizontally scrolled to the window end so the now line at 19:30 and the final bars are visible; earlier completed bars remain available by scrolling left, and the desktop Complete frame shows every row's completed bars.
 
 ### Infeasible
 

@@ -233,7 +233,7 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 
 - Instantiate library components. Do not rebuild buttons, fields, checkboxes, or status pills as raw shapes.
 - Repeated recipes are the same `RecipeSection` instance with overridden content. A meal is a collection, not a fixed two-recipe layout.
-- The plan timeline is page composition: a sticky step-label column plus a track, with `TimelineBar` and `NowLine` instances. `TimelineLane` is retired; it was never instantiated on the Plan page, and a row component cannot own per-action bars. Step lists use `StepRow` and `ActionRow`.
+- The plan timeline is page composition: a sticky step-label column plus a track, with `TimelineBar` and `NowLine` instances. `TimelineLane` is retired and removed from `_components`; it was never instantiated on the Plan page, and a row component cannot own per-action bars. Step lists use `StepRow` and `ActionRow`.
 - Variants are native Penpot variants. Standalone components (`Wordmark`, `NextAction`, `NowLine`, `InfeasibleNotice`) exist only where a variant axis would be artificial.
 - Component states must remain in `_components` even when a page does not render them (for example `Button` Pressed and `Focus`, `ImagePlaceholder` Loading and Failed).
 
@@ -256,7 +256,7 @@ See [`pages/plan.md`](pages/plan.md).
 
 - Glance-first: the now panel answers "what do I do now", the timeline answers "which step runs when", and the steps answer "what comes next".
 - Mobile: compact sticky now panel, horizontally scrollable timeline, steps below.
-- The timeline is one row per step, ordered by the step's first action start; the row label is the step name and the timeline carries no resource words. Detail copy uses `Hands-on`, `Oven`, `Burner`, `Bowl`, ` + ` for multiples, and `Waiting` for no resource.
+- The timeline is one row per step, ordered by the step's first action start; the row label is the step name and the visible timeline carries no resource words. Detail copy uses `Hands-on`, `Oven`, `Burner`, `Bowl`, ` + ` for multiples, and `Waiting` for no resource.
 - Estimated actions show `About`, a criterion line, and a `~` mark on their timeline bar; past their planned end they become Check doneness rather than overdue.
 - Tablet and desktop: two-column workspace with a sticky right rail for the full now panel, reset, and plan details.
 - Five states: before start, in progress (including check doneness), behind schedule, complete, infeasible.
@@ -325,14 +325,14 @@ The plan timeline moves from resource lanes to step rows. Every change in one li
 
 | Asset | Change |
 | --- | --- |
-| `TimelineLane` | Retire. It is never instantiated on the Plan page; the step row is page composition (sticky label + track), not a component |
+| `TimelineLane` | Retire and delete from `_components`. It is never instantiated on the Plan page; the step row is page composition (sticky label + track), not a component |
 | `TimelineBar` | No change: same four states and the `~` mark |
-| `NowLine` | No change: 2px `nowline.width` / `nowline.color`; instance height follows the rows region (220px in the reference) |
+| `NowLine` | No change: 2px `nowline.width` / `nowline.color`; instance height spans the bar bands of every row (220px in the reference; the rows region itself is 232px) |
 | Tokens | Add `size.128`; `size.timeline.label.width` 96 → 128; rename `size.lane.height` → `size.timeline.row.height` and `timeline.lane.height` → `timeline.row.height`; add `timeline.row.label`, `timeline.row.label-complete`, `timeline.row.label-bg`; retire `timeline.lane.bg`, `timeline.lane.border`, `timeline.grid`, `timeline.axis.width`, `color.timeline.grid`, `size.timeline.axis.width` |
 | Frames | All 12 plan frames: five step rows, the reference meal, step names in the label column, no resource words, card height 308, step list renumbered `01`–`05` |
 | Exports | All 12 plan frames re-rendered |
 
-Known limitation recorded in [`pages/plan.md`](pages/plan.md): 0.1.0 assumes at most one action at a time per step, so a row has a single bar band; concurrent actions inside one step are out of scope until a recipe needs them.
+Known limitation: [`pages/plan.md`](pages/plan.md) records that concurrent actions inside one step are out of scope for 0.1.0 because a row has a single bar band.
 
 ## Exports
 

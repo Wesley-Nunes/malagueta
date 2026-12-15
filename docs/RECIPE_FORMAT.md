@@ -29,10 +29,11 @@ file path and the field at fault.
 A recipe has four levels:
 
 1. **Recipe** — the dish, how many portions it makes, and its ingredients.
-2. **Component** — a part of the dish prepared and served as a unit. Each
-   component becomes one lane in the plan timeline.
+2. **Component** — a part of the dish prepared and served as a unit. A component
+   carries steps; it does not get its own timeline row.
 3. **Step** — a coarse instruction the cook reads. A step groups actions. It is
-   never checkable and carries no time, dependencies or resources.
+   never checkable and carries no time, dependencies or resources. A step is the
+   unit the plan timeline shows as one row, ordered by its first action start.
 4. **Action** — an atomic timed unit of work that the plan places, such as
    "place the fish in the oven". Only actions carry duration, dependencies and
    resources. Only actions are checkable.

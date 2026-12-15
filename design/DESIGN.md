@@ -33,7 +33,7 @@ The interface must not look like a generic recipe catalogue or a sterile product
 The complete imagery and rationale live in [`moodboard.md`](moodboard.md). Its three rows map directly to the product:
 
 - **Ingredients — the raw elements.** Sensory, culturally rich, fresh, and approachable. This row drives the warm cream field, generous food photography, and editorial recipe presentation.
-- **Actions — coordination and precision.** Craftsmanship and timing. This row drives the functional plan page: absolute clock times, resource lanes, a now line, and explicit action state.
+- **Actions — coordination and precision.** Craftsmanship and timing. This row drives the functional plan page: absolute clock times, one timeline row per step, a now line, and explicit action state.
 - **Identity — the visual expression.** Diversity and organization, sophisticated but minimal. This row drives the restrained type palette, the pepper-derived accent, and the absence of decorative icons.
 
 The moodboard defines the palette and font families. The numeric scale, spacing, radii, component dimensions, and breakpoints in this document are the approved implementation values derived from those foundations.
@@ -43,7 +43,7 @@ The moodboard defines the palette and font families. The numeric scale, spacing,
 Two page personalities share one system:
 
 - **Meal page — editorial.** The meal reads like a recipe feature: a strong meal title, real food photography, recipe sections with a clear index, and prose that can breathe. The single primary action is generating the plan.
-- **Plan page — functional.** The plan reads like an operations board: compact status, an absolute timeline, resource lanes, an always-visible now panel, and steps that expand only when they matter.
+- **Plan page — functional.** The plan reads like an operations board: compact status, an absolute timeline of step rows, an always-visible now panel, and steps that expand only when they matter.
 
 The contrast between the two pages is intentional. They must still feel like the same product: same cream field, same mocha type, same tangerine attention signal, same 4px rhythm.
 
@@ -208,15 +208,16 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 | `TimelineBar` | State | Upcoming, Active, Complete, Overdue | 120×28 | One scheduled action bar; estimated bars show a `~` mark |
 | `ActionRow` | State | Unchecked, Active, Ready, Overdue, CheckDoneness, Checked | 360×40–80 | One action inside a step, with an optional criterion line |
 | `StepRow` | State | Collapsed, Expanded, ActiveCollapsed, ActiveExpanded, Complete, Partial | 400×78 | Step header and disclosure |
-| `TimelineLane` | State | Idle, Active, Complete | 640×40 | One resource lane |
 | `IngredientList` | Columns | One, Two | 360×109 | Ingredient quantity/name pairs, fixed amount column |
 | `MeasurementTag` | System | Metric, Imperial | 56–66×24 | Recipe measurement-system tag; width follows the label |
 | `NowLine` | — | — | 2×160 | Vertical clock marker |
 | `ErrorState` | Kind | MissingRecipe, InvalidRecipe | 360×134 | Recipe or field-level error block |
 | `StepOutline` | Density | Compact, Default | 360×62 | Read-only step summary; 64px number column |
-| `NowPanel` | Mode, State | Compact/Full × Waiting/Active/Overdue/CheckDoneness/Multiple/Complete | 390 wide, 72–98 high compact; 280/360 full, height content-driven | Current/next/complete panel |
+| `NowPanel` | Mode, State | Compact/Full × Waiting/Active/CheckDoneness/Multiple/Complete | 390 wide, 72–98 high compact; 280/360 full, height content-driven | Current/next/complete panel |
 | `InfeasibleNotice` | — | — | 390×211 | Conflict notice with recovery actions |
 | `RecipeSection` | Layout, Image | Stacked/Split/Wide × Present/Absent | 358×767 | Repeatable recipe block |
+
+`NowPanel` has no separate `Overdue` variant: the overdue presentation reuses `State=Active` with overdue eyebrow, timer, meta, and instruction copy; its geometry is unchanged.
 
 `RecipeSection` variants:
 
@@ -226,13 +227,13 @@ The `_components` Penpot page is the central library. It is organized into Atoms
 - **Image=Absent** removes the image slot and reflows content; it does not leave a gap.
 - The recipe meta row carries `MeasurementTag` at its end; the tag is recipe data and never appears on the plan page.
 - `ActionRow` has a `detail` slot below its head. The slot is hidden by default (fixed actions) and shown for estimated actions, where it holds the criterion sentence. It is content-driven, not a variant axis: an estimated row keeps the same checkbox, name, and meta geometry and is taller only because the criterion line is present.
-- `TimelineBar` has a `mark` text child (`~`). It is hidden by default and shown per instance for estimated bars; it is not a variant axis.
+- `TimelineBar` has a `mark` text child (`~`). It is hidden by default and shown per instance for estimated bars; it is not a variant axis and does not affect the bar's geometry.
 
 ### Composition rules
 
 - Instantiate library components. Do not rebuild buttons, fields, checkboxes, or status pills as raw shapes.
 - Repeated recipes are the same `RecipeSection` instance with overridden content. A meal is a collection, not a fixed two-recipe layout.
-- The plan timeline is composed from `TimelineLane`, `TimelineBar`, and `NowLine`; step lists use `StepRow` and `ActionRow`.
+- The plan timeline is page composition: a sticky step-label column plus a track, with `TimelineBar` and `NowLine` instances. `TimelineLane` is retired and removed from `_components`; it was never instantiated on the Plan page, and a row component cannot own per-action bars. Step lists use `StepRow` and `ActionRow`.
 - Variants are native Penpot variants. Standalone components (`Wordmark`, `NextAction`, `NowLine`, `InfeasibleNotice`) exist only where a variant axis would be artificial.
 - Component states must remain in `_components` even when a page does not render them (for example `Button` Pressed and `Focus`, `ImagePlaceholder` Loading and Failed).
 
@@ -253,8 +254,9 @@ See [`pages/meal.md`](pages/meal.md).
 
 See [`pages/plan.md`](pages/plan.md).
 
-- Glance-first: the now panel answers "what do I do now", the timeline answers "what is happening", and the steps answer "what comes next".
+- Glance-first: the now panel answers "what do I do now", the timeline answers "which step runs when", and the steps answer "what comes next".
 - Mobile: compact sticky now panel, horizontally scrollable timeline, steps below.
+- The timeline is one row per step, ordered by the step's first action start; the row label is the step name and the visible timeline carries no resource words. Detail copy uses `Hands-on`, `Oven`, `Burner`, `Bowl`, ` + ` for multiples, and `Waiting` for no resource.
 - Estimated actions show `About`, a criterion line, and a `~` mark on their timeline bar; past their planned end they become Check doneness rather than overdue.
 - Tablet and desktop: two-column workspace with a sticky right rail for the full now panel, reset, and plan details.
 - Five states: before start, in progress (including check doneness), behind schedule, complete, infeasible.
@@ -266,8 +268,8 @@ See [`pages/plan.md`](pages/plan.md).
 - Use the glossary vocabulary: meal, recipe, component, step, action, resource, serve time, plan, execution. Avoid "menu", "task", "schedule", and "session" in interface copy.
 - Times are 24-hour `HH:MM` clock values. Durations use `X min`, `X h`, or `X h Y min`. Estimated durations read `About X min`; estimated actions also carry their criterion sentence in the step and panel.
 - Units follow the recipe's measurement system, shown as a `MeasurementTag`: metric `mg`, `g`, `kg`, `ml`, `l`; imperial `oz`, `lb`, `fl oz`, `cup`, `tbsp`, `tsp`. Counts are shared across systems: `piece`, `clove`, `slice`, `sprig`, `bunch`, `handful`, `pinch`, `to-taste`. Count labels are pluralised (`1 clove` / `2 cloves`); abbreviations are never pluralised.
-- Counts are written as numerals with a space and a real noun: `3 recipes`, `4 servings`, `4 steps`, `3 components`. The meal header line is the one verb form: `Serves 4 · 3 recipes` (and `Serves 4` in the topbar); count lists such as the sticky summary use the noun form.
-- State labels are sentences or title case as designed: `In progress`, `Behind schedule`, `Complete`, `Starts 18:00`, `Overdue by 2 min`.
+- Counts are written as numerals with a space and a real noun: `3 recipes`, `4 servings`, `5 steps`, `3 components`. The meal header line is the one verb form: `Serves 4 · 3 recipes` (and `Serves 4` in the topbar); count lists such as the sticky summary use the noun form.
+- State labels are sentences or title case as designed: `In progress`, `Behind schedule`, `Complete`, `Starts 18:37`, `Overdue by 2 min`.
 - No icons. Resource and status indicators are text-only; the only non-text marks are the 6px status dot, the 2px now line, image-slot corner marks, and the `~` on an estimated timeline bar.
 - No dark mode. No theme switcher. No decorative illustration.
 
@@ -316,6 +318,21 @@ Every change this revision needs, in one list:
 | Tokens | `size.tag.height`, `size.numeric.column.width`, `outline.number-width`, `measurement-tag.*`, `ingredient.amount-width`, `ingredient.optional`, `timeline.estimate.mark*` |
 | Frames | Meal: content only. Plan: `Plan / Mobile / In progress` gains an estimated action and `Plan / Mobile / Check doneness` is new |
 | Exports | All 18 frames re-rendered |
+
+### Step-row timeline — required Penpot changes
+
+The plan timeline moves from resource lanes to step rows. Every change in one list:
+
+| Asset | Change |
+| --- | --- |
+| `TimelineLane` | Retire and delete from `_components`. It is never instantiated on the Plan page; the step row is page composition (sticky label + track), not a component |
+| `TimelineBar` | No change: same four states and the `~` mark |
+| `NowLine` | No change: 2px `nowline.width` / `nowline.color`; instance height spans the bar bands of every row (220px in the reference; the rows region itself is 232px) |
+| Tokens | Add `size.128`; `size.timeline.label.width` 96 → 128; rename `size.lane.height` → `size.timeline.row.height` and `timeline.lane.height` → `timeline.row.height`; add `timeline.row.label`, `timeline.row.label-complete`, `timeline.row.label-bg`; retire `timeline.lane.bg`, `timeline.lane.border`, `timeline.grid`, `timeline.axis.width`, `color.timeline.grid`, `size.timeline.axis.width` |
+| Frames | All 12 plan frames: five step rows, the reference meal, step names in the label column, no resource words, card height 308, step list renumbered `01`–`05` |
+| Exports | All 12 plan frames re-rendered |
+
+Known limitation: [`pages/plan.md`](pages/plan.md) records that concurrent actions inside one step are out of scope for 0.1.0 because a row has a single bar band.
 
 ## Exports
 
@@ -476,6 +493,7 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `size.64` | 64 |
 | `size.72` | 72 |
 | `size.96` | 96 |
+| `size.128` | 128 |
 | `size.360` | 360 |
 | `size.620` | 620 |
 | `size.1280` | 1280 |
@@ -514,7 +532,6 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `color.timeline.bar.active` | `color.tangerine.500` | #D64B30 |
 | `color.timeline.bar.complete` | `color.mocha.600` | #857C70 |
 | `color.timeline.bar.overdue` | `color.tangerine.700` | #B8422A |
-| `color.timeline.grid` | `color.mocha.200` | #D4CDBB |
 
 #### Spacing and radius
 
@@ -552,15 +569,14 @@ These tables are generated from the Penpot `primitives`, `semantic`, and `compon
 | `size.tag.height` | `size.24` | 24 |
 | `size.bar.height` | `size.28` | 28 |
 | `size.status.height` | `size.28` | 28 |
-| `size.timeline.axis.width` | `size.32` | 32 |
-| `size.lane.height` | `size.40` | 40 |
+| `size.timeline.row.height` | `size.40` | 40 |
 | `size.target.min` | `size.44` | 44 |
 | `size.control.height` | `size.48` | 48 |
 | `size.input.height` | `size.48` | 48 |
 | `size.topbar.height` | `size.64` | 64 |
 | `size.numeric.column.width` | `size.64` | 64 |
 | `size.now-panel.compact.height` | `size.72` | 72 |
-| `size.timeline.label.width` | `size.96` | 96 |
+| `size.timeline.label.width` | `size.128` | 128 |
 | `size.rail.width` | `size.360` | 360 |
 | `size.measure.width` | `size.620` | 620 |
 | `size.page.max.width` | `size.1280` | 1280 |
@@ -711,22 +727,23 @@ Each component token references a semantic token; the resolved value is shown fo
 
 | Token | Reference | Resolved |
 | --- | --- | --- |
-| `timeline.lane.height` | `size.lane.height` | 40 |
+| `timeline.row.height` | `size.timeline.row.height` | 40 |
 | `timeline.bar.height` | `size.bar.height` | 28 |
 | `timeline.bar.radius` | `radius.4` | 4 |
 | `timeline.estimate.mark` | `color.text.on-accent` | #FDFAF3 |
 | `timeline.estimate.mark-muted` | `color.text.secondary` | #71685D |
-| `timeline.axis.width` | `size.timeline.axis.width` | 32 |
-| `timeline.label.width` | `size.timeline.label.width` | 96 |
-| `timeline.grid` | `color.timeline.grid` | #D4CDBB |
+| `timeline.label.width` | `size.timeline.label.width` | 128 |
 | `timeline.bar.upcoming` | `color.timeline.bar.upcoming` | #D4CDBB |
 | `timeline.bar.active` | `color.timeline.bar.active` | #D64B30 |
 | `timeline.bar.complete` | `color.timeline.bar.complete` | #857C70 |
 | `timeline.bar.overdue` | `color.timeline.bar.overdue` | #B8422A |
 | `timeline.now.line` | `color.attention.now` | #D64B30 |
-| `timeline.lane.bg` | `color.bg.surface` | #FDFAF3 |
-| `timeline.lane.border` | `color.border.subtle` | #D4CDBB |
+| `timeline.row.label` | `color.text.primary` | #362B24 |
+| `timeline.row.label-complete` | `color.text.secondary` | #71685D |
+| `timeline.row.label-bg` | `color.bg.surface` | #FDFAF3 |
 | `timeline.label.text` | `color.text.secondary` | #71685D |
+
+`timeline.now.line` remains in the token set as an alias of `color.attention.now`; the `NowLine` component instance binds `nowline.width` and `nowline.color`, which resolve to the same 2px line and #D64B30.
 
 #### `step.*`
 

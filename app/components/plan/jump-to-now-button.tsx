@@ -60,7 +60,7 @@ export function JumpToNowButton({
     <button
       type="button"
       onClick={handleClick}
-      className={`absolute right-4 top-1/2 -translate-y-1/2 type-label-sm text-ink ${visibilityClass}`}
+      className={`type-label-sm justify-self-end text-ink ${visibilityClass}`}
     >
       Jump to now
     </button>

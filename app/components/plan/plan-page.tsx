@@ -1,18 +1,21 @@
 import type { ReactElement } from "react";
+
 import { redirect } from "next/navigation";
+
+import { RecipeError } from "@/app/components/meal/recipe-error";
+import { InfeasibleNotice } from "./infeasible-notice";
+import { PlanHeader } from "./plan-header";
+import { TimelineCard } from "./timeline-card";
+
 import { generatePlan } from "@/domain/plan/generate-plan";
 import { RESOURCE_CAPACITY, type Recipe } from "@/domain/recipe/schema";
-import { RecipeError } from "@/app/components/meal/recipe-error";
-import { recipeErrorCopy } from "@/app/components/meal/recipe-error-copy";
+import { recipeErrorCopy } from "@/app/lib/recipe-error-copy";
 import { getCachedRecipe } from "@/app/lib/recipe-cache";
 import {
   formatClockTime,
   formatEarliestServeTime,
   serveTimeToDate,
 } from "@/app/lib/serve-time";
-import { InfeasibleNotice } from "./infeasible-notice";
-import { PlanHeader } from "./plan-header";
-import { TimelineCard } from "./timeline-card";
 
 type PlanPageProps = {
   slug: string;

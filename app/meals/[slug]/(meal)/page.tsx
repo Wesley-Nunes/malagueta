@@ -1,6 +1,9 @@
-import type { Metadata } from "next";
 import type { ReactElement } from "react";
+
+import type { Metadata } from "next";
+
 import { MealPage } from "@/app/components/meal/meal-page";
+
 import { DEMO_RECIPE_SLUG } from "@/app/lib/recipes";
 import { DEFAULT_SERVE_TIME, readServeTimeParam } from "@/app/lib/serve-time";
 

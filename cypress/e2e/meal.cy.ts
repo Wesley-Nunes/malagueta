@@ -9,6 +9,22 @@ const STEP_TITLES = [
 ];
 
 describe("meal page", () => {
+  it("keeps exactly one generate action at every breakpoint", () => {
+    for (const [width, height] of [
+      [390, 844],
+      [768, 1024],
+      [1440, 900],
+    ] as const) {
+      cy.viewport(width, height);
+      cy.visit(MEAL_PATH);
+
+      cy.get("button[type='submit']")
+        .filter(":visible")
+        .should("have.length", 1)
+        .and("contain.text", "Generate plan");
+    }
+  });
+
   it("redirects / to the demo meal", () => {
     cy.visit("/");
 

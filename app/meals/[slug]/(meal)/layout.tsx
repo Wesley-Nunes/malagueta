@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
+
 import { Topbar } from "@/app/components/topbar";
+
 import { getCachedRecipe } from "@/app/lib/recipe-cache";
 
 type MealLayoutProps = {

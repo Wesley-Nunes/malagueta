@@ -1,16 +1,18 @@
 import type { CSSProperties, ReactElement } from "react";
-import type { Plan } from "@/domain/plan/generate-plan";
+
+import { JumpToNowButton } from "./jump-to-now-button";
+import { TimelineBar } from "./timeline-bar";
+
 import {
   buildTimelineRows,
   computeTimelineWindow,
   nowLineFraction,
   timelineScales,
-  timeFraction,
   type TimelineWindow,
 } from "@/app/lib/plan-timeline";
 import { formatClockTime } from "@/app/lib/serve-time";
-import { JumpToNowButton } from "./jump-to-now-button";
-import { TimelineBar } from "./timeline-bar";
+
+import type { Plan } from "@/domain/plan/generate-plan";
 
 type TimelineCardProps = {
   plan: Plan;
@@ -32,26 +34,6 @@ type TimelineCssVars = CSSProperties & {
 const SCROLL_ID = "plan-timeline-scroll";
 const LABEL_WIDTH_VAR = "var(--size-timeline-label-width)";
 
-function tickStyle(
-  index: number,
-  total: number,
-  tick: Date,
-  window: TimelineWindow,
-): CSSProperties {
-  if (index === 0) {
-    return { left: 0 };
-  }
-
-  if (index === total - 1) {
-    return { right: 0 };
-  }
-
-  return {
-    left: `${timeFraction(tick, window) * 100}%`,
-    transform: "translateX(-50%)",
-  };
-}
-
 function visibilityClass(
   mobile: boolean,
   tablet: boolean,
@@ -64,10 +46,28 @@ function visibilityClass(
   ].join(" ");
 }
 
+function tickAlignment(index: number, total: number): string {
+  if (index === 0) {
+    return "text-left";
+  }
+
+  if (index === total - 1) {
+    return "text-right";
+  }
+
+  return "text-center";
+}
+
+function trackStyle(timelineWindow: TimelineWindow): CSSProperties {
+  return {
+    gridTemplateColumns: `repeat(${timelineWindow.minutes}, minmax(0, 1fr))`,
+  };
+}
+
 export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
   const rows = buildTimelineRows(plan.entries);
-  const window = computeTimelineWindow(plan.start, plan.serveTime);
-  const scales = timelineScales(window.minutes);
+  const timelineWindow = computeTimelineWindow(plan.start, plan.serveTime);
+  const scales = timelineScales(timelineWindow.minutes);
   const nowFraction = nowLineFraction(plan, now);
   const trackMobile = `${scales.mobile.trackWidthPx}px`;
   const trackTablet = `${scales.tablet.trackWidthPx}px`;
@@ -103,6 +103,9 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
     scales.tablet.overflows,
     scales.desktop.overflows,
   );
+  const tickColumns: CSSProperties = {
+    gridTemplateColumns: `repeat(${timelineWindow.ticks.length}, minmax(0, 1fr))`,
+  };
 
   return (
     <section
@@ -110,15 +113,17 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
       style={style}
       className="rounded-card border border-border-subtle bg-surface"
     >
-      <div className="relative h-[var(--size-timeline-header-height)]">
+      <div className="grid h-[var(--size-timeline-header-height)] grid-cols-[124px_1fr_auto] items-center px-4">
         <p
           id="timeline-title"
-          className="type-eyebrow absolute left-4 top-1/2 -translate-y-1/2 text-ink-secondary"
+          className="type-eyebrow text-ink-secondary"
         >
           TIMELINE
         </p>
-        <p className="type-body-sm absolute left-[140px] top-1/2 -translate-y-1/2 text-ink">
-          {`${formatClockTime(window.start)}–${formatClockTime(window.end)}`}
+        <p className="type-body-sm text-ink">
+          {`${formatClockTime(timelineWindow.start)}–${formatClockTime(
+            timelineWindow.end,
+          )}`}
         </p>
         {showJump ? (
           <JumpToNowButton
@@ -128,15 +133,21 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
         ) : null}
       </div>
 
-      <div id={SCROLL_ID} className="overflow-x-auto px-3 pb-3">
+      <div id={SCROLL_ID} className="overflow-x-auto px-3 pb-3 tablet:px-[11px] desktop:px-[11px]">
         <div className="w-[var(--timeline-content-mobile)] tablet:w-[var(--timeline-content-tablet)] desktop:w-[var(--timeline-content-desktop)]">
-          <div className="relative h-[18px]">
-            <div className="absolute left-[var(--size-timeline-label-width)] top-0 h-[18px] w-[var(--timeline-track-mobile)] tablet:w-[var(--timeline-track-tablet)] desktop:w-[var(--timeline-track-desktop)]">
-              {window.ticks.map((tick, index) => (
+          <div className="flex h-[18px]">
+            <div className="w-[var(--size-timeline-label-width)] shrink-0" />
+            <div
+              className="grid w-[var(--timeline-track-mobile)] tablet:w-[var(--timeline-track-tablet)] desktop:w-[var(--timeline-track-desktop)]"
+              style={tickColumns}
+            >
+              {timelineWindow.ticks.map((tick, index) => (
                 <span
                   key={tick.getTime()}
-                  className="type-body-sm absolute top-0 whitespace-nowrap text-ink-secondary"
-                  style={tickStyle(index, window.ticks.length, tick, window)}
+                  className={`type-body-sm whitespace-nowrap text-ink-secondary ${tickAlignment(
+                    index,
+                    timelineWindow.ticks.length,
+                  )}`}
                 >
                   {formatClockTime(tick)}
                 </span>
@@ -144,11 +155,9 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
             </div>
           </div>
 
+          {/* Relative only anchors the decorative now line; rows stay in flow. */}
           <div className="relative mt-[6px]">
-            <ol
-              aria-label="Timeline steps"
-              className="relative flex flex-col gap-2"
-            >
+            <ol aria-label="Timeline steps" className="flex flex-col gap-2">
               {rows.map((row) => (
                 <li
                   key={row.key}
@@ -160,13 +169,16 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
                   >
                     {row.stepName}
                   </div>
-                  <div className="relative w-[var(--timeline-track-mobile)] shrink-0 tablet:w-[var(--timeline-track-tablet)] desktop:w-[var(--timeline-track-desktop)]">
+                  <div
+                    className="grid w-[var(--timeline-track-mobile)] shrink-0 items-center tablet:w-[var(--timeline-track-tablet)] desktop:w-[var(--timeline-track-desktop)]"
+                    style={trackStyle(timelineWindow)}
+                  >
                     {row.actions.map((entry) => (
                       <TimelineBar
                         key={entry.actionId}
                         entry={entry}
                         entries={plan.entries}
-                        window={window}
+                        timelineWindow={timelineWindow}
                         scales={scales}
                         now={now}
                       />

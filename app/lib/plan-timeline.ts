@@ -71,11 +71,11 @@ function ceilToHalfHour(date: Date): Date {
 
 function makeScale(
   viewportPx: number,
-  windowMinutes: number,
+  rangeMinutes: number,
   fixedPxPerMin?: number,
 ): TimelineScale {
   if (fixedPxPerMin !== undefined) {
-    const trackWidthPx = windowMinutes * fixedPxPerMin;
+    const trackWidthPx = rangeMinutes * fixedPxPerMin;
 
     return {
       pxPerMin: fixedPxPerMin,
@@ -85,7 +85,7 @@ function makeScale(
     };
   }
 
-  const fittedPxPerMin = viewportPx / windowMinutes;
+  const fittedPxPerMin = viewportPx / rangeMinutes;
 
   if (fittedPxPerMin >= MIN_SCALE_PX_PER_MIN) {
     return {
@@ -96,7 +96,7 @@ function makeScale(
     };
   }
 
-  const trackWidthPx = windowMinutes * MIN_SCALE_PX_PER_MIN;
+  const trackWidthPx = rangeMinutes * MIN_SCALE_PX_PER_MIN;
 
   return {
     pxPerMin: MIN_SCALE_PX_PER_MIN,
@@ -178,23 +178,30 @@ export function computeTimelineWindow(
   return { start, end, minutes, ticks };
 }
 
-export function timelineScales(windowMinutes: number): TimelineScales {
+export function timelineScales(rangeMinutes: number): TimelineScales {
   return {
     mobile: makeScale(
       MOBILE_TRACK_VIEWPORT,
-      windowMinutes,
+      rangeMinutes,
       MIN_MOBILE_PX_PER_MIN,
     ),
-    tablet: makeScale(TABLET_TRACK_VIEWPORT, windowMinutes),
-    desktop: makeScale(DESKTOP_TRACK_VIEWPORT, windowMinutes),
+    tablet: makeScale(TABLET_TRACK_VIEWPORT, rangeMinutes),
+    desktop: makeScale(DESKTOP_TRACK_VIEWPORT, rangeMinutes),
   };
 }
 
-export function timeFraction(time: Date, window: TimelineWindow): number {
-  return (
-    (time.getTime() - window.start.getTime()) /
-    (window.end.getTime() - window.start.getTime())
-  );
+export function minutesIntoWindow(
+  time: Date,
+  timelineWindow: TimelineWindow,
+): number {
+  return (time.getTime() - timelineWindow.start.getTime()) / MINUTE_MS;
+}
+
+export function timeFraction(
+  time: Date,
+  timelineWindow: TimelineWindow,
+): number {
+  return minutesIntoWindow(time, timelineWindow) / timelineWindow.minutes;
 }
 
 /**
@@ -209,15 +216,15 @@ export function nowLineFraction(
     return null;
   }
 
-  const window = computeTimelineWindow(plan.start, plan.serveTime);
+  const timelineWindow = computeTimelineWindow(plan.start, plan.serveTime);
   const capped = Math.min(now.getTime(), plan.serveTime.getTime());
   const clamped = Math.min(
-    Math.max(capped, window.start.getTime()),
-    window.end.getTime(),
+    Math.max(capped, timelineWindow.start.getTime()),
+    timelineWindow.end.getTime(),
   );
 
   return (
-    (clamped - window.start.getTime()) /
-    (window.end.getTime() - window.start.getTime())
+    (clamped - timelineWindow.start.getTime()) /
+    (timelineWindow.end.getTime() - timelineWindow.start.getTime())
   );
 }

@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
 import type { ReactElement } from "react";
+
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
 import { PlanPage } from "@/app/components/plan/plan-page";
+
 import { readServeTimeParam } from "@/app/lib/serve-time";
 
 type PlanRouteProps = {

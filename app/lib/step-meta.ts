@@ -1,5 +1,6 @@
-import type { ResourceId, Step } from "@/domain/recipe/schema";
 import { RESOURCE_LABELS } from "@/app/lib/resource-label";
+
+import type { ResourceId, Step } from "@/domain/recipe/schema";
 
 function formatDuration(minutes: number): string {
   if (minutes < 60) {

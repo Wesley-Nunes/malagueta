@@ -12,8 +12,10 @@ export function isValidServeTime(value: string): boolean {
 }
 
 /**
- * Builds the serve time on the reference date's calendar day. Returns null for
- * malformed input instead of clamping or guessing.
+ * Builds the next occurrence of the serve time. A clock time that has already
+ * passed on the reference day means the following day, so a late-evening
+ * request for 00:00 plans tomorrow's midnight instead of a past conflict.
+ * Returns null for malformed input instead of clamping or guessing.
  */
 export function serveTimeToDate(value: string, reference: Date): Date | null {
   if (!isValidServeTime(value)) {
@@ -28,6 +30,10 @@ export function serveTimeToDate(value: string, reference: Date): Date | null {
 
   const date = new Date(reference.getTime());
   date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+
+  if (date.getTime() < reference.getTime()) {
+    date.setDate(date.getDate() + 1);
+  }
 
   return date;
 }

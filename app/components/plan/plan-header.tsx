@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
-import { countLabel } from "@/app/lib/count-label";
+
 import { PlanStatus, type PlanStatusState } from "./plan-status";
+
+import { countLabel } from "@/app/lib/count-label";
 
 type PlanHeaderProps = {
   recipeName: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PlanEntry } from "@/domain/plan/generate-plan";
+
 import {
   buildTimelineRows,
   computeTimelineWindow,
@@ -7,6 +7,8 @@ import {
   timelineScales,
   timeFraction,
 } from "./plan-timeline";
+
+import type { PlanEntry } from "@/domain/plan/generate-plan";
 
 const at = (hours: number, minutes: number): Date =>
   new Date(2026, 11, 13, hours, minutes);

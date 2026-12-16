@@ -16,25 +16,25 @@ function formatTime(date: Date): string {
 }
 
 function feasibleServeTime(): string {
+  // A clock time already passed today means tomorrow, so this stays feasible
+  // even when the test runs shortly before midnight.
+  return formatTime(new Date(Date.now() + 75 * 60_000));
+}
+
+function soonServeTime(): string {
   const now = new Date();
-  const latestSameDayServe = new Date(now);
-  latestSameDayServe.setHours(23, 59, 0, 0);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  // The reference recipe needs over an hour, so any clock time still left
+  // today is infeasible. Stay on the same day to keep testing the conflict.
+  const target = Math.min(nowMinutes + 10, 23 * 60 + 59);
 
-  // The reference recipe needs 53 minutes from serve to start. Keep a minute
-  // of headroom between the browser clock and the server render.
-  const minFeasible = new Date(now.getTime() + 54 * 60_000);
-  const serve = new Date(
-    Math.min(
-      now.getTime() + 75 * 60_000,
-      latestSameDayServe.getTime(),
-    ),
-  );
-
-  if (serve.getTime() < minFeasible.getTime()) {
+  if (target <= nowMinutes) {
     return "";
   }
 
-  return formatTime(serve);
+  return `${String(Math.floor(target / 60)).padStart(2, "0")}:${String(
+    target % 60,
+  ).padStart(2, "0")}`;
 }
 
 describe("plan page", () => {
@@ -51,12 +51,6 @@ describe("plan page", () => {
 
   it("generates a feasible plan from the meal picker and renders the step timeline", () => {
     const serve = feasibleServeTime();
-
-    cy.then(function () {
-      if (serve === "") {
-        this.skip();
-      }
-    });
 
     cy.visit(PLAN_MEAL_PATH);
 
@@ -104,15 +98,28 @@ describe("plan page", () => {
   });
 
   it("shows the earliest feasible time and no timeline for an infeasible request", () => {
-    cy.visit(`${PLAN_PATH}?serve=00:00`);
+    const serve = soonServeTime();
+
+    cy.then(function () {
+      if (serve === "") {
+        this.skip();
+      }
+    });
+
+    cy.visit(`${PLAN_PATH}?serve=${serve}`);
 
     cy.contains("CONFLICT").should("be.visible");
-    cy.contains("This meal can't be ready by 00:00").should("be.visible");
+    cy.contains(`This meal can't be ready by ${serve}`).should("be.visible");
     cy.contains(/The earliest feasible serve time is \d{2}:\d{2}\./).should(
       "be.visible",
     );
     cy.contains("TIMELINE").should("not.exist");
     cy.get("[data-timeline-bar]").should("not.exist");
+    cy.contains("a", "Change serve time").should(
+      "have.attr",
+      "href",
+      `/meals/oven-baked-fish-steaks-with-vegetables?serve=${serve}#serve-time`,
+    );
 
     cy.contains("button", "Use ").should("not.exist");
     cy.get("a[href*='serve=']")

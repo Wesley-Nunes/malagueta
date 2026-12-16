@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
+
 import Link from "next/link";
-import { buttonClassName } from "@/app/components/button-styles";
+
+import { buttonClassName } from "@/app/lib/button-styles";
 
 type InfeasibleNoticeProps = {
   slug: string;

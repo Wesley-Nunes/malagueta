@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import {
   formatClockTime,
   formatEarliestServeTime,
@@ -43,6 +44,26 @@ describe("serve time parsing", () => {
     expect(serve?.getSeconds()).toBe(0);
     expect(serve?.getMilliseconds()).toBe(0);
     expect(serveTimeToDate("25:00", reference)).toBeNull();
+  });
+
+  it("rolls an already-passed clock time to the next day", () => {
+    const reference = new Date(2026, 11, 13, 22, 40, 30);
+    const serve = serveTimeToDate("00:00", reference);
+
+    expect(serve?.getFullYear()).toBe(2026);
+    expect(serve?.getMonth()).toBe(11);
+    expect(serve?.getDate()).toBe(14);
+    expect(serve?.getHours()).toBe(0);
+    expect(serve?.getMinutes()).toBe(0);
+  });
+
+  it("keeps a clock time equal to the reference instant on the same day", () => {
+    const reference = new Date(2026, 11, 13, 22, 40, 0, 0);
+    const serve = serveTimeToDate("22:40", reference);
+
+    expect(serve?.getDate()).toBe(13);
+    expect(serve?.getHours()).toBe(22);
+    expect(serve?.getMinutes()).toBe(40);
   });
 
   it("reads only a single valid serve query value", () => {

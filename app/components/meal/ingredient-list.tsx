@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
-import type { Ingredient } from "@/domain/recipe/schema";
+
 import { formatIngredient } from "@/app/lib/ingredients";
+
+import type { Ingredient } from "@/domain/recipe/schema";
 
 type IngredientListProps = {
   ingredients: readonly Ingredient[];

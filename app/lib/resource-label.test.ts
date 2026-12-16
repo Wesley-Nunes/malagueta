@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { formatResourceIds, formatResources } from "./resource-label";
 
 describe("resource labels", () => {

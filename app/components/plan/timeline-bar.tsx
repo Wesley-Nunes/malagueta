@@ -1,16 +1,18 @@
 import type { ReactElement } from "react";
-import type { PlanEntry } from "@/domain/plan/generate-plan";
+
 import { timelineBarLabel, timelineBarState } from "@/app/lib/plan-copy";
 import {
-  timeFraction,
+  minutesIntoWindow,
   type TimelineScales,
   type TimelineWindow,
 } from "@/app/lib/plan-timeline";
 
+import type { PlanEntry } from "@/domain/plan/generate-plan";
+
 type TimelineBarProps = {
   entry: PlanEntry;
   entries: readonly PlanEntry[];
-  window: TimelineWindow;
+  timelineWindow: TimelineWindow;
   scales: TimelineScales;
   now: Date;
 };
@@ -29,14 +31,14 @@ function barWidthPx(entry: PlanEntry, pxPerMin: number): number {
 export function TimelineBar({
   entry,
   entries,
-  window,
+  timelineWindow,
   scales,
   now,
 }: TimelineBarProps): ReactElement {
   const state = timelineBarState(entry, now, entries);
-  const leftPercent = timeFraction(entry.start, window) * 100;
-  const widthPercent =
-    (timeFraction(entry.end, window) - timeFraction(entry.start, window)) * 100;
+  const startColumn =
+    Math.round(minutesIntoWindow(entry.start, timelineWindow)) + 1;
+  const columnSpan = Math.max(1, entry.durationMin);
   const showMobile = barWidthPx(entry, scales.mobile.pxPerMin) >= 12;
   const showTablet = barWidthPx(entry, scales.tablet.pxPerMin) >= 12;
   const showDesktop = barWidthPx(entry, scales.desktop.pxPerMin) >= 12;
@@ -53,14 +55,17 @@ export function TimelineBar({
       aria-label={timelineBarLabel(entry, state)}
       data-timeline-bar
       data-state={state}
-      className={`absolute top-1/2 h-[var(--size-bar-height)] -translate-y-1/2 overflow-hidden rounded-control ${STATE_CLASSES[state]}`}
-      style={{ left: `${leftPercent}%`, width: `${widthPercent}%`, minWidth: "2px" }}
+      className={`flex h-[var(--size-bar-height)] items-center justify-end overflow-hidden rounded-control ${STATE_CLASSES[state]}`}
+      style={{
+        gridColumn: `${startColumn} / span ${columnSpan}`,
+        minWidth: "2px",
+      }}
     >
       {estimated ? (
         <span
           aria-hidden="true"
           data-estimate-mark
-          className={`type-label-sm pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 select-none leading-none ${markVisibility}`}
+          className={`type-label-sm mr-1 select-none leading-none ${markVisibility}`}
         >
           ~
         </span>

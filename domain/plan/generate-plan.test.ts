@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { generatePlan, type PlanEntry } from "./generate-plan";
 import {
   RESOURCE_CAPACITY,

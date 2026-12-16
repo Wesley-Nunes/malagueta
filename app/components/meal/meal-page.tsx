@@ -1,10 +1,13 @@
 import type { ReactElement } from "react";
-import type { Recipe } from "@/domain/recipe/schema";
-import { getCachedRecipe } from "@/app/lib/recipe-cache";
+
 import { MealHeader } from "./meal-header";
 import { RecipeError } from "./recipe-error";
-import { recipeErrorCopy } from "./recipe-error-copy";
 import { RecipeSection } from "./recipe-section";
+
+import { getCachedRecipe } from "@/app/lib/recipe-cache";
+import { recipeErrorCopy } from "@/app/lib/recipe-error-copy";
+
+import type { Recipe } from "@/domain/recipe/schema";
 
 type MealPageProps = {
   params: Promise<{ slug: string }>;

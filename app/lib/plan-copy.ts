@@ -1,6 +1,7 @@
-import type { PlanEntry } from "../../domain/plan/generate-plan";
 import { formatResources } from "./resource-label";
 import { formatClockTime } from "./serve-time";
+
+import type { PlanEntry } from "../../domain/plan/generate-plan";
 
 export type TimelineBarState =
   | "upcoming"

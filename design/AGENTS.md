@@ -246,6 +246,10 @@ Include:
 
 Do not consider the page finalized until approval is received.
 
+## Implementation handoff
+
+The approved page specs and exports are the visual contract for implementation. When a feature changes the UI, the implementation MUST be compared against the matching exports at every reference breakpoint before it is considered complete. The rendered site must match the design files; fix drift in layout, spacing, typography, controls, and copy before handoff. Intentional deviations require owner approval and a note in the page spec.
+
 ## Scope boundary
 
 This agent is responsible for design preparation and design creation for the current application version.

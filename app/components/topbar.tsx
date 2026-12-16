@@ -1,8 +1,9 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
+
 import Link from "next/link";
 
 type TopbarProps = {
-  context?: string | undefined;
+  context?: ReactNode;
 };
 
 export function Topbar({ context }: TopbarProps): ReactElement {
@@ -16,7 +17,7 @@ export function Topbar({ context }: TopbarProps): ReactElement {
         >
           malagueta
         </Link>
-        {context === undefined ? null : (
+        {context === undefined || context === null ? null : (
           <p className="type-body-sm text-ink">{context}</p>
         )}
       </div>

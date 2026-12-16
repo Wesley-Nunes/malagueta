@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
 import type { ReactNode } from "react";
+
+import type { Metadata } from "next";
 import { Inter, Montserrat, Solway } from "next/font/google";
+
 import "./styles/normalize.css";
 import "./styles/globals.css";
 

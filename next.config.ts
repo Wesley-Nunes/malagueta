@@ -11,10 +11,7 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
-  },
-  experimental: {
-    agentUpgrade: false,
-  },
+  }
 };
 
 export default nextConfig;

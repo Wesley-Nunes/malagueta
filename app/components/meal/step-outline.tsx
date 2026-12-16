@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
+
+import { formatStepMeta } from "@/app/lib/step-meta";
+
 import type { Step } from "@/domain/recipe/schema";
-import { formatStepMeta } from "./step-meta";
 
 type StepOutlineProps = {
   steps: readonly Step[];

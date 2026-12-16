@@ -1,17 +1,22 @@
 import type { ReactElement } from "react";
-import type { Recipe } from "@/domain/recipe/schema";
-import { getCachedRecipe } from "@/app/lib/recipe-cache";
+
 import { MealHeader } from "./meal-header";
 import { RecipeError } from "./recipe-error";
-import { recipeErrorCopy } from "./recipe-error-copy";
 import { RecipeSection } from "./recipe-section";
+
+import { getCachedRecipe } from "@/app/lib/recipe-cache";
+import { recipeErrorCopy } from "@/app/lib/recipe-error-copy";
+
+import type { Recipe } from "@/domain/recipe/schema";
 
 type MealPageProps = {
   params: Promise<{ slug: string }>;
+  initialServeTime: string;
 };
 
 export async function MealPage({
   params,
+  initialServeTime,
 }: MealPageProps): Promise<ReactElement> {
   const { slug } = await params;
 
@@ -34,7 +39,7 @@ export async function MealPage({
 
   return (
     <>
-      <MealHeader recipe={recipe} />
+      <MealHeader recipe={recipe} initialServeTime={initialServeTime} />
       <div className="mt-5 tablet:mt-8">
         <RecipeSection recipe={recipe} index={1} />
       </div>

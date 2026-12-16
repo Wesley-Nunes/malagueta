@@ -20,6 +20,17 @@ Application code lives under `app/` (routes, components, app-side modules and st
 
 Interface design is governed by [`design/AGENTS.md`](design/AGENTS.md); read it before any design or UI task. The approved visual contract is [`design/DESIGN.md`](design/DESIGN.md), and page specs and exports live under [`design/pages/`](design/pages/). Do not make visual decisions outside that contract.
 
+### Visual verification
+
+Any change that affects the UI MUST be compared against the approved design before the work is considered complete:
+
+1. Run the application at each reference breakpoint.
+2. Compare the rendered page with the corresponding frame/export under [`design/pages/exports/`](design/pages/exports/).
+3. Fix every visual mismatch in layout, spacing, typography, controls, and copy.
+4. Record any intentional deviation in the page spec and get owner approval.
+
+Tests and DOM assertions do not replace this comparison. If the rendered UI does not match the design, the task is not done.
+
 ## Development Workflow
 
 ### Spec-Driven Development
@@ -94,3 +105,11 @@ Five canonical triage roles, using the default label strings. See `docs/agents/t
 ### Domain docs
 
 Single-context: one `docs/GLOSSARY.md` and one `docs/adr/` directory. See `docs/agents/domain.md`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

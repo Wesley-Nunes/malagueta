@@ -1,13 +1,6 @@
+import { RESOURCE_LABELS } from "@/app/lib/resource-label";
+
 import type { ResourceId, Step } from "@/domain/recipe/schema";
-
-type ResourceLabels = Record<ResourceId, string>;
-
-const RESOURCE_LABELS: ResourceLabels = {
-  cook: "Hands-on",
-  oven: "Oven",
-  burner: "Burner",
-  bowl: "Bowl",
-};
 
 function formatDuration(minutes: number): string {
   if (minutes < 60) {
@@ -29,7 +22,7 @@ function stepResources(step: Step): string[] {
         action.resources.map((demand) => demand.resource),
       ),
     ),
-  ].map((resource) => RESOURCE_LABELS[resource]);
+  ].map((resource: ResourceId) => RESOURCE_LABELS[resource]);
 }
 
 export function formatStepMeta(step: Step): string {

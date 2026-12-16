@@ -50,6 +50,15 @@
   text-transform: uppercase;
 }
 
+@utility type-h3 {
+  font-family: var(--font-heading);
+  font-size: var(--text-h3);
+  line-height: var(--text-h3--line-height);
+  font-weight: 300;
+  letter-spacing: var(--tracking-h3);
+  text-transform: uppercase;
+}
+
 @utility type-eyebrow {
   font-family: var(--font-body);
   font-size: var(--text-eyebrow);
@@ -102,4 +111,14 @@
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
+}
+
+@utility type-time {
+  font-family: var(--font-body);
+  font-size: var(--text-time);
+  line-height: var(--text-time--line-height);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
 }

@@ -1,3 +1,5 @@
+import type { DeviceType } from "../support/commands";
+
 const MEAL_PATH = "/meals/oven-baked-fish-steaks-with-vegetables";
 
 const STEP_TITLES = [
@@ -9,6 +11,20 @@ const STEP_TITLES = [
 ];
 
 describe("meal page", () => {
+  const devices: DeviceType[] = ["mobile", "tablet", "desktop"];
+
+  devices.forEach((device) => {
+    it(`keeps exactly one generate action - ${device}`, () => {
+      cy.setDevice(device);
+      cy.visit(MEAL_PATH);
+
+      cy.get("button[type='submit']")
+        .filter(":visible")
+        .should("have.length", 1)
+        .and("contain.text", "Generate plan");
+    });
+  });
+
   it("redirects / to the demo meal", () => {
     cy.visit("/");
 
@@ -58,7 +74,9 @@ describe("meal page", () => {
       "Hands-on · About 18 min",
     );
 
-    cy.contains("Generate plan").should("not.exist");
+    cy.contains("button", "Generate plan").should("be.visible");
+    cy.get("input#serve-time").should("have.value", "19:00");
+    cy.contains("We schedule backwards from this time.").should("be.visible");
     cy.contains("Remove recipe").should("not.exist");
   });
 

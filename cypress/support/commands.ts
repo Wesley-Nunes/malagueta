@@ -1,37 +1,33 @@
 /// <reference types="cypress" />
-// ***********************************************
-// This example commands.ts shows you how to
-// create various custom commands and overwrite
-// existing commands.
-//
-// For more comprehensive examples of custom
-// commands please read more here:
-// https://on.cypress.io/custom-commands
-// ***********************************************
-//
-//
-// -- This is a parent command --
-// Cypress.Commands.add('login', (email, password) => { ... })
-//
-//
-// -- This is a child command --
-// Cypress.Commands.add('drag', { prevSubject: 'element'}, (subject, options) => { ... })
-//
-//
-// -- This is a dual command --
-// Cypress.Commands.add('dismiss', { prevSubject: 'optional'}, (subject, options) => { ... })
-//
-//
-// -- This will overwrite an existing command --
-// Cypress.Commands.overwrite('visit', (originalFn, url, options) => { ... })
-//
-// declare global {
-//   namespace Cypress {
-//     interface Chainable {
-//       login(email: string, password: string): Chainable<void>
-//       drag(subject: string, options?: Partial<TypeOptions>): Chainable<Element>
-//       dismiss(subject: string, options?: Partial<TypeOptions>): Chainable<Element>
-//       visit(originalFn: CommandOriginalFn, url: string, options: Partial<VisitOptions>): Chainable<Element>
-//     }
-//   }
-// }
+
+export type DeviceType = "mobile" | "tablet" | "desktop";
+
+declare global {
+  // Cypress custom command types augment the global namespace.
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Cypress {
+    interface Chainable {
+      setDevice(deviceType: DeviceType): Chainable<null>;
+    }
+  }
+}
+
+// Reference frames from design/pages: mobile 390x844, tablet 768x1024,
+// desktop 1440x900 (the 90rem desktop breakpoint).
+const DEVICES: Record<DeviceType, [number, number]> = {
+  mobile: [390, 844],
+  tablet: [768, 1024],
+  desktop: [1440, 900],
+};
+
+Cypress.Commands.add("setDevice", (deviceType: DeviceType) => {
+  const dimensions = DEVICES[deviceType];
+
+  if (!dimensions) {
+    throw new Error(`Unknown device: ${deviceType}`);
+  }
+
+  cy.viewport(...dimensions);
+
+  return cy.wrap(null);
+});

@@ -1,10 +1,13 @@
 import type { ReactElement } from "react";
-import type { Recipe } from "@/domain/recipe/schema";
-import { countLabel } from "@/app/lib/count-label";
+
 import { ImagePlaceholder } from "./image-placeholder";
 import { IngredientList } from "./ingredient-list";
 import { MeasurementTag } from "./measurement-tag";
 import { StepOutline } from "./step-outline";
+
+import { countLabel } from "@/app/lib/count-label";
+
+import type { Recipe } from "@/domain/recipe/schema";
 
 type RecipeSectionProps = {
   recipe: Recipe;

@@ -105,3 +105,11 @@ Five canonical triage roles, using the default label strings. See `docs/agents/t
 ### Domain docs
 
 Single-context: one `docs/GLOSSARY.md` and one `docs/adr/` directory. See `docs/agents/domain.md`.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -41,8 +41,10 @@ All Next.js application code lives under `app/`.
 ## Next.js Composition
 
 - Shared chrome such as the topbar belongs in a `layout.tsx`. A `page.tsx` renders only the content of its route.
+- When layout chrome depends on the route's query, keep the chrome in the layout and supply the route-specific part through a parallel-route slot (`@topbar`) instead of marking the layout or chrome as a client component.
+- Do not add a route group just to give one route a different layout. Put the shared layout on the URL segment and let nested routes reuse it; use a slot for what differs.
 - Load route data in server components. When a layout and its page need the same read, share it with `React.cache()` (see `app/lib/recipe-cache.ts`) instead of reading twice or passing data through props.
-- Follow the conventions in `node_modules/next/dist/docs/` for this Next.js version before using a route, layout, `params` or data API.
+- Follow the conventions in `node_modules/next/dist/docs/` for this Next.js version before using a route, layout, `params`, slots or data API.
 
 ## Styling
 

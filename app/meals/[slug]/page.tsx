@@ -27,5 +27,9 @@ export default async function MealRoute({
   const query = await searchParams;
   const serveTime = readServeTimeParam(query.serve) ?? DEFAULT_SERVE_TIME;
 
-  return <MealPage params={params} initialServeTime={serveTime} />;
+  return (
+    <div className="pb-[104px] pt-4 tablet:pb-16 tablet:pt-6 desktop:pt-8">
+      <MealPage params={params} initialServeTime={serveTime} />
+    </div>
+  );
 }

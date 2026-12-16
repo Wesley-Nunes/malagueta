@@ -1,3 +1,5 @@
+import type { DeviceType } from "../support/commands";
+
 const MEAL_PATH = "/meals/oven-baked-fish-steaks-with-vegetables";
 
 const STEP_TITLES = [
@@ -9,20 +11,18 @@ const STEP_TITLES = [
 ];
 
 describe("meal page", () => {
-  it("keeps exactly one generate action at every breakpoint", () => {
-    for (const [width, height] of [
-      [390, 844],
-      [768, 1024],
-      [1440, 900],
-    ] as const) {
-      cy.viewport(width, height);
+  const devices: DeviceType[] = ["mobile", "tablet", "desktop"];
+
+  devices.forEach((device) => {
+    it(`keeps exactly one generate action - ${device}`, () => {
+      cy.setDevice(device);
       cy.visit(MEAL_PATH);
 
       cy.get("button[type='submit']")
         .filter(":visible")
         .should("have.length", 1)
         .and("contain.text", "Generate plan");
-    }
+    });
   });
 
   it("redirects / to the demo meal", () => {

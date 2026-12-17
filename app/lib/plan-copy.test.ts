@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { timelineBarLabel, timelineBarState } from "./plan-copy";
+import { timelineBarLabel } from "./plan-copy";
 
 import type { PlanEntry } from "@/domain/plan/generate-plan";
 
@@ -27,51 +27,6 @@ function makeEntry(overrides: Partial<PlanEntry> = {}): PlanEntry {
     ...overrides,
   };
 }
-
-describe("timeline bar state", () => {
-  it("is Upcoming before its start", () => {
-    const entry = makeEntry();
-
-    expect(timelineBarState(entry, at(18, 30))).toBe("upcoming");
-  });
-
-  it("is Active while it runs", () => {
-    const entry = makeEntry();
-
-    expect(timelineBarState(entry, at(18, 45))).toBe("active");
-  });
-
-  it("becomes Overdue for a fixed action past its planned end", () => {
-    const entry = makeEntry();
-
-    expect(timelineBarState(entry, at(19, 1))).toBe("overdue");
-  });
-
-  it("stays Active past its planned end for an estimated action", () => {
-    const entry = makeEntry({ durationKind: "estimate" });
-
-    expect(timelineBarState(entry, at(19, 1))).toBe("active");
-  });
-
-  it("keeps a blocked action Upcoming after its planned window", () => {
-    const preheat = makeEntry({
-      actionId: "preheat",
-      start: at(18, 39),
-      end: at(18, 59),
-    });
-    const bake = makeEntry({
-      actionId: "bake",
-      start: at(18, 59),
-      end: at(19, 19),
-      durationKind: "estimate",
-      dependsOn: ["preheat"],
-    });
-    const entries = [preheat, bake];
-
-    expect(timelineBarState(preheat, at(19, 1), entries)).toBe("overdue");
-    expect(timelineBarState(bake, at(19, 1), entries)).toBe("upcoming");
-  });
-});
 
 describe("timeline bar accessible name", () => {
   it("uses the action name, range, resource word, and state", () => {

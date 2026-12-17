@@ -26,16 +26,16 @@ export function InfeasibleNotice({
     <>
       <section
         aria-labelledby="infeasible-title"
-        className="w-full max-w-[480px] rounded-card border border-border-subtle bg-subtle p-4"
+        className="w-full max-w-[480px] rounded-card border border-border-subtle bg-subtle p-4 tablet:min-h-[240px]"
       >
         <p className="type-eyebrow text-urgent">CONFLICT</p>
         <h2 id="infeasible-title" className="type-h3 mt-3 text-ink">
           {`This meal can't be ready by ${requestedServeTime}`}
         </h2>
-        <p className="type-body-md mt-4 text-ink-secondary">
+        <p className="type-body-md mt-3 text-ink-secondary">
           {`The earliest feasible serve time is ${earliestServeTime}.`}
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        <div className="mt-3 flex flex-wrap items-center gap-4">
           <Link
             href={`/meals/${slug}/plan?serve=${earliestServeTime}`}
             className={PRIMARY_LINK_CLASS}

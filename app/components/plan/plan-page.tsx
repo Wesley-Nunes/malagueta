@@ -5,14 +5,13 @@ import { redirect } from "next/navigation";
 import { RecipeError } from "@/app/components/meal/recipe-error";
 import { InfeasibleNotice } from "./infeasible-notice";
 import { PlanHeader } from "./plan-header";
-import { TimelineCard } from "./timeline-card";
+import { PlanWorkspace } from "./plan-workspace";
 
 import { generatePlan } from "@/domain/plan/generate-plan";
 import { RESOURCE_CAPACITY, type Recipe } from "@/domain/recipe/schema";
 import { recipeErrorCopy } from "@/app/lib/recipe-error-copy";
 import { getCachedRecipe } from "@/app/lib/recipe-cache";
 import {
-  formatClockTime,
   formatEarliestServeTime,
   serveTimeToDate,
 } from "@/app/lib/serve-time";
@@ -21,6 +20,8 @@ type PlanPageProps = {
   slug: string;
   serveTime: string;
 };
+
+const SECOND_MS = 1_000;
 
 export async function PlanPage({
   slug,
@@ -34,12 +35,12 @@ export async function PlanPage({
     const copy = recipeErrorCopy(error);
 
     return (
-      <>
+      <div className="pb-8 pt-4 tablet:pt-5 desktop:pt-5">
         <p className="type-eyebrow text-ink-secondary">PLAN</p>
         <div className="mt-4">
           <RecipeError title={copy.title} message={copy.message} />
         </div>
-      </>
+      </div>
     );
   }
 
@@ -67,7 +68,7 @@ export async function PlanPage({
     );
 
     return (
-      <>
+      <div className="pb-8 pt-4 tablet:pt-5 desktop:pt-5">
         <PlanHeader
           recipeName={recipe.name}
           serveTime={serveTime}
@@ -75,37 +76,25 @@ export async function PlanPage({
           stepCount={stepCount}
           status={null}
         />
-        <div className="mt-6">
+        <div className="mt-6 max-w-[480px] tablet:mt-[22px]">
           <InfeasibleNotice
             slug={slug}
             requestedServeTime={serveTime}
             earliestServeTime={earliestServeTime}
           />
         </div>
-      </>
+      </div>
     );
   }
 
-  const status = {
-    state:
-      now.getTime() < result.plan.start.getTime()
-        ? ("beforeStart" as const)
-        : ("inProgress" as const),
-    startTime: formatClockTime(result.plan.start),
-  };
-
   return (
-    <>
-      <PlanHeader
-        recipeName={recipe.name}
-        serveTime={serveTime}
-        servings={recipe.servings}
-        stepCount={stepCount}
-        status={status}
-      />
-      <div className="mt-6 max-w-[358px] tablet:max-w-[416px] desktop:max-w-[872px]">
-        <TimelineCard plan={result.plan} now={now} />
-      </div>
-    </>
+    <PlanWorkspace
+      plan={result.plan}
+      initialNowMs={Math.floor(now.getTime() / SECOND_MS) * SECOND_MS}
+      recipeName={recipe.name}
+      serveTime={serveTime}
+      servings={recipe.servings}
+      stepCount={stepCount}
+    />
   );
 }

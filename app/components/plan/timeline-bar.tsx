@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
 
-import { timelineBarLabel, timelineBarState } from "@/app/lib/plan-copy";
+import {
+  timelineBarLabel,
+  type TimelineBarState,
+} from "@/app/lib/plan-copy";
 import {
   minutesIntoWindow,
   type TimelineScales,
@@ -11,10 +14,9 @@ import type { PlanEntry } from "@/domain/plan/generate-plan";
 
 type TimelineBarProps = {
   entry: PlanEntry;
-  entries: readonly PlanEntry[];
+  state: TimelineBarState;
   timelineWindow: TimelineWindow;
   scales: TimelineScales;
-  now: Date;
 };
 
 const STATE_CLASSES = {
@@ -30,12 +32,10 @@ function barWidthPx(entry: PlanEntry, pxPerMin: number): number {
 
 export function TimelineBar({
   entry,
-  entries,
+  state,
   timelineWindow,
   scales,
-  now,
 }: TimelineBarProps): ReactElement {
-  const state = timelineBarState(entry, now, entries);
   const startColumn =
     Math.round(minutesIntoWindow(entry.start, timelineWindow)) + 1;
   const columnSpan = Math.max(1, entry.durationMin);

@@ -11,10 +11,38 @@ const STEP_ORDER = [
   "Bake the Fish",
 ];
 
+const STEP_META = [
+  "3 actions · 18 min",
+  "1 action · 20 min",
+  "2 actions · 8 min",
+  "2 actions · 4 min",
+  "3 actions · 31 min",
+];
+
+const PLAN_DURATION_MIN = 53;
+
 function formatTime(date: Date): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(
     date.getMinutes(),
   ).padStart(2, "0")}`;
+}
+
+function shiftMinutes(date: Date, minutes: number): Date {
+  return new Date(date.getTime() + minutes * 60_000);
+}
+
+// The reference recipe takes 53 minutes, so a serve time 75 minutes from now
+// always yields a feasible plan with its start still in the future.
+function referenceServeDate(): Date {
+  const date = new Date(Date.now() + 75 * 60_000);
+
+  date.setSeconds(0, 0);
+
+  return date;
+}
+
+function planStartFor(serveDate: Date): Date {
+  return shiftMinutes(serveDate, -PLAN_DURATION_MIN);
 }
 
 function feasibleServeTime(): string {
@@ -148,5 +176,234 @@ describe("plan page", () => {
         cy.contains("CONFLICT").should("not.exist");
         cy.contains("TIMELINE").should("be.visible");
       });
+  });
+
+  describe("plan detail and now panel", () => {
+    it("shows the waiting now panel and collapsed step rows before start - mobile", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("mobile");
+      cy.clock(shiftMinutes(start, -7).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.contains(`Starts ${formatTime(start)}`).should("be.visible");
+      cy.get("[data-now-panel='compact']").within(() => {
+        cy.contains(`NEXT AT ${formatTime(start)}`).should("be.visible");
+        cy.contains("in 7 min").should("be.visible");
+        cy.contains("Pat the fish dry").should("be.visible");
+        cy.contains("button", "Open").should("be.visible");
+      });
+      cy.get("[data-now-panel='full']").should("not.be.visible");
+      cy.get("[data-now-line]").should("not.exist");
+      cy.get("[data-action-row]").should("not.exist");
+
+      cy.get("[data-step-row]").should("have.length", STEP_ORDER.length);
+      STEP_ORDER.forEach((name, index) => {
+        cy.get("[data-step-row]")
+          .eq(index)
+          .should("have.attr", "data-state", "collapsed")
+          .and("contain.text", name)
+          .and("contain.text", STEP_META[index] ?? "");
+      });
+    });
+
+    it("shows the full waiting panel with the next three actions - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("desktop");
+      cy.clock(shiftMinutes(start, -7).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-now-panel='full']").within(() => {
+        cy.contains("NEXT").should("be.visible");
+        cy.contains("Pat the fish dry").should("be.visible");
+        cy.contains("Hands-on · About 1 min").should("be.visible");
+        cy.contains("in 7 min").should("not.exist");
+
+        const rows: { time: Date; name: string; duration: string }[] = [
+          { time: shiftMinutes(start, 1), name: "Season the fish", duration: "About 2 min" },
+          { time: shiftMinutes(start, 2), name: "Preheat the oven", duration: "20 min" },
+          { time: shiftMinutes(start, 3), name: "Marinate the fish", duration: "15 min" },
+        ];
+
+        cy.get("ul[aria-label='Upcoming actions'] li").should("have.length", 3);
+        rows.forEach((row, index) => {
+          cy.get("ul[aria-label='Upcoming actions'] li")
+            .eq(index)
+            .should("contain.text", formatTime(row.time))
+            .and("contain.text", row.name)
+            .and("contain.text", row.duration);
+        });
+      });
+
+      cy.get("main dl")
+        .should("contain.text", formatTime(start))
+        .and("contain.text", serve)
+        .and("contain.text", "53 min")
+        .and("contain.text", "3");
+    });
+
+    it("shows the active estimated action, countdown, criterion, and action rows - mobile", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("mobile");
+      cy.clock(new Date(start.getTime() + 30_000).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.contains("In progress").should("be.visible");
+      cy.get("[data-now-panel='compact']").within(() => {
+        cy.contains("NOW").should("be.visible");
+        cy.get(".type-time").should("have.text", "0:30");
+        cy.contains("Pat the fish dry").should("be.visible");
+        cy.contains("button", "Open").should("be.visible");
+        cy.contains("The surface of the fish steaks is lightly dry.").should(
+          "be.visible",
+        );
+      });
+      cy.get("[data-now-line]").should("exist");
+      cy.get("[data-timeline-bar][data-state='active']").should(
+        "have.length.at.least",
+        1,
+      );
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded")
+        .and("contain.text", "01")
+        .and("contain.text", "Prepare and Season the Fish")
+        .and("contain.text", "0 of 3 done · About 18 min left")
+        .and("contain.text", "Hide");
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row]")
+        .should("have.length", 3);
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "active")
+        .and("contain.text", "Pat the fish dry")
+        .and("contain.text", "Now · About 1 min left")
+        .and("contain.text", "The surface of the fish steaks is lightly dry.");
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row]")
+        .eq(1)
+        .should("have.attr", "data-state", "upcoming")
+        .and("contain.text", "Season the fish")
+        .and("contain.text", "Hands-on · About 2 min")
+        .and(
+          "contain.text",
+          "Both sides are seasoned and lightly coated with olive oil.",
+        );
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row]")
+        .eq(2)
+        .should("have.attr", "data-state", "upcoming")
+        .and("contain.text", "Marinate the fish")
+        .and("contain.text", "Waiting · 15 min")
+        .find("p")
+        .should("not.exist");
+
+      cy.get("[data-step-row]")
+        .eq(1)
+        .should("have.attr", "data-state", "collapsed")
+        .and("contain.text", "1 action · 20 min");
+    });
+
+    it("shows the full active panel with countdown and criterion - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("desktop");
+      cy.clock(new Date(start.getTime() + 30_000).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-now-panel='full']").within(() => {
+        cy.contains("NOW").should("be.visible");
+        cy.get(".type-timer").should("have.text", "0:30");
+        cy.contains("Pat the fish dry").should("be.visible");
+        cy.contains("About 1 min left · Hands-on").should("be.visible");
+        cy.contains("The surface of the fish steaks is lightly dry.").should(
+          "be.visible",
+        );
+        cy.get("ul[aria-label='Upcoming actions'] li").should("have.length", 3);
+      });
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded")
+        .find("[data-action-row]")
+        .eq(0)
+        .should("contain.text", "Pat the fish dry")
+        .and("contain.text", "Now · About 1 min left");
+    });
+
+    it("shows check doneness without a timer when an estimated action passes its end - mobile", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("mobile");
+      cy.clock(shiftMinutes(start, 19).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.contains("In progress").should("be.visible");
+      cy.contains("Behind schedule").should("not.exist");
+      cy.get("[data-now-panel='compact']")
+        .should("have.attr", "data-state", "checkDoneness")
+        .within(() => {
+          cy.contains("CHECK DONENESS").should("be.visible");
+          cy.contains("Pat the fish dry").should("be.visible");
+          cy.contains("Open").should("be.visible");
+          cy.get(".type-time").should("not.exist");
+          cy.contains("The surface of the fish steaks is lightly dry.").should(
+            "be.visible",
+          );
+        });
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded")
+        .and("contain.text", "0 of 3 done · Check doneness")
+        .and("not.contain.text", "Overdue")
+        .find("[data-action-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "checkDoneness")
+        .and("contain.text", "Pat the fish dry")
+        .and("contain.text", "Check doneness")
+        .and("contain.text", "The surface of the fish steaks is lightly dry.");
+    });
+
+    it("shows the behind-schedule indicator when a fixed action is overdue - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("desktop");
+      cy.clock(shiftMinutes(start, 24).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.contains("Behind schedule").should("be.visible");
+      cy.get("[data-timeline-bar][aria-label^='Preheat the oven']").should(
+        "have.attr",
+        "data-state",
+        "overdue",
+      );
+      cy.get("[data-step-row]")
+        .eq(1)
+        .should("contain.text", "Preheat the Oven")
+        .and("contain.text", "0 of 1 done · 2 min overdue")
+        .find("p.type-body-sm")
+        .should("have.class", "text-urgent");
+    });
   });
 });

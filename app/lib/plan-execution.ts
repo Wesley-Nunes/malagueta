@@ -43,7 +43,6 @@ export type PlanStepView = {
   metaTone: MetaTone;
   complete: boolean;
   active: boolean;
-  expanded: boolean;
   showDescription: boolean;
   actions: PlanActionView[];
 };
@@ -523,6 +522,13 @@ function stepMeta(
   );
 
   if (!running) {
+    if (done > 0) {
+      return {
+        meta: `${done} of ${total} done`,
+        metaTone: "default",
+      };
+    }
+
     return {
       meta: `${total} ${total === 1 ? "action" : "actions"} · ${formatDuration(
         totalMinutes,
@@ -706,7 +712,6 @@ export function buildPlanExecution(
       metaTone: meta.metaTone,
       complete,
       active,
-      expanded: active,
       showDescription: active && promotedState !== "checkDoneness",
       actions: actionViews,
     };

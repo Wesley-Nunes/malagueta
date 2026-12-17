@@ -404,6 +404,314 @@ describe("plan page", () => {
         .and("contain.text", "0 of 1 done · 2 min overdue")
         .find("p.type-body-sm")
         .should("have.class", "text-urgent");
+      cy.get("[data-step-row]")
+        .eq(1)
+        .contains("button", "Details")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(1)
+        .find("[data-action-row]")
+        .should("have.attr", "data-state", "overdue")
+        .and("have.attr", "data-ready", "true")
+        .find("[data-ready-pulse]")
+        .should("have.attr", "data-ready-pulse", "true");
+    });
+  });
+
+  describe("execution interactions", () => {
+    it("auto-expands the active step and lets the cook collapse it again - mobile", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("mobile");
+      cy.clearLocalStorage();
+      cy.clock(new Date(start.getTime() + 30_000).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded")
+        .contains("button", "Hide")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeCollapsed")
+        .contains("button", "Details");
+      cy.get("[data-action-row]").should("not.exist");
+
+      cy.tick(1_000);
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeCollapsed");
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", "Details")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded");
+      cy.get("[data-action-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "active")
+        .and("have.attr", "data-ready", "false");
+    });
+
+    it("checks actions per action, derives step progress, and persists across reload - mobile", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("mobile");
+      cy.clearLocalStorage();
+      cy.clock(shiftMinutes(start, -7).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", "Details")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "expanded");
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row]")
+        .should("have.length", 3);
+
+      cy.get("[data-action-row]").eq(0).find("label").click();
+      cy.get("[data-action-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "checked")
+        .and("contain.text", "Done · About 1 min");
+      cy.get("[data-action-row]").eq(0).find("input").should("be.checked");
+      cy.get("[data-step-row]").eq(0).should("contain.text", "1 of 3 done");
+
+      cy.get("[data-action-row]").eq(1).find("label").click();
+      cy.get("[data-action-row]").eq(1).find("input").should("be.checked");
+      cy.get("[data-step-row]").eq(0).should("contain.text", "2 of 3 done");
+
+      cy.reload();
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "collapsed")
+        .and("contain.text", "2 of 3 done");
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", "Details")
+        .click();
+      cy.get("[data-action-row]").eq(0).find("input").should("be.checked");
+      cy.get("[data-action-row]").eq(1).find("input").should("be.checked");
+      cy.get("[data-action-row]").eq(2).find("input").should("not.be.checked");
+    });
+
+    it("checks a check-doneness action and only unblocks its dependent once checked - mobile", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("mobile");
+      cy.clearLocalStorage();
+      cy.clock(shiftMinutes(start, 19).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.contains("In progress").should("be.visible");
+      cy.get("[data-now-panel='compact']").should(
+        "have.attr",
+        "data-state",
+        "checkDoneness",
+      );
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded");
+
+      // Complete the first step early so the active estimated action moves to 03.
+      cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(0).find("label").click();
+      cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(2).find("label").click();
+      cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(1).find("label").click();
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "complete")
+        .and("contain.text", "Done · 18 min");
+      cy.get("[data-step-row]")
+        .eq(2)
+        .should("have.attr", "data-state", "activeExpanded")
+        .and("contain.text", "0 of 2 done · Check doneness");
+      cy.get("[data-now-panel='compact']")
+        .should("have.attr", "data-state", "checkDoneness")
+        .within(() => {
+          cy.contains("CHECK DONENESS").should("be.visible");
+          cy.contains("Arrange the vegetables").should("be.visible");
+          cy.get(".type-time").should("not.exist");
+        });
+      cy.contains("Behind schedule").should("not.exist");
+
+      cy.get("[data-step-row]")
+        .eq(2)
+        .find("[data-action-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "checkDoneness")
+        .find("[data-ready-pulse]")
+        .should("have.attr", "data-ready-pulse", "true");
+      cy.get("[data-step-row]")
+        .eq(2)
+        .find("[data-action-row]")
+        .eq(1)
+        .should("have.attr", "data-state", "upcoming");
+
+      cy.get("[data-step-row]").eq(2).find("[data-action-row]").eq(0).find("label").click();
+      cy.get("[data-step-row]")
+        .eq(2)
+        .find("[data-action-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "checked")
+        .and("contain.text", "Done · About 5 min");
+      cy.get("[data-step-row]")
+        .eq(2)
+        .should("contain.text", "1 of 2 done · Check doneness");
+      cy.get("[data-now-panel='compact']").within(() => {
+        cy.contains("CHECK DONENESS").should("be.visible");
+        cy.contains("Season the vegetables").should("be.visible");
+      });
+      cy.get("[data-step-row]")
+        .eq(2)
+        .find("[data-action-row]")
+        .eq(1)
+        .should("have.attr", "data-state", "checkDoneness");
+      cy.get("[data-step-row]")
+        .eq(3)
+        .should("have.attr", "data-state", "collapsed")
+        .and("contain.text", "2 actions · 4 min");
+
+      cy.get("[data-step-row]").eq(2).find("[data-action-row]").eq(1).find("label").click();
+      cy.get("[data-step-row]")
+        .eq(2)
+        .should("have.attr", "data-state", "complete")
+        .and("contain.text", "Done · 8 min");
+      cy.get("[data-step-row]")
+        .eq(3)
+        .should("have.attr", "data-state", "activeExpanded");
+      cy.get("[data-now-panel='compact']").should(
+        "have.attr",
+        "data-state",
+        "active",
+      );
+      cy.get("[data-now-panel='compact']").within(() => {
+        cy.contains("NOW").should("be.visible");
+        cy.contains("Arrange the fish over the vegetables").should("be.visible");
+      });
+    });
+
+    it("completes the plan when every action is checked and resets it after confirmation - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("desktop");
+      cy.clearLocalStorage();
+      cy.clock(shiftMinutes(start, -7).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      const doneMeta = [
+        "Done · 18 min",
+        "Done · 20 min",
+        "Done · 8 min",
+        "Done · 4 min",
+        "Done · 31 min",
+      ];
+
+      for (let stepIndex = 0; stepIndex < STEP_ORDER.length; stepIndex++) {
+        cy.get("[data-step-row]")
+          .eq(stepIndex)
+          .contains("button", "Details")
+          .click();
+        cy.get("[data-step-row]")
+          .eq(stepIndex)
+          .find("[data-action-row] label")
+          .each(($label) => {
+            cy.wrap($label).click();
+          });
+      }
+
+      cy.contains("Complete").should("be.visible");
+      cy.get("[data-now-panel='full']")
+        .should("have.attr", "data-state", "complete")
+        .within(() => {
+          cy.contains("SUMMARY").should("be.visible");
+          cy.contains("Meal complete").should("be.visible");
+          cy.contains(`Served at ${serve} · 3 components · 5 steps`).should(
+            "be.visible",
+          );
+          cy.contains(
+            "All actions are done. The timeline and steps stay available below.",
+          ).should("be.visible");
+        });
+      cy.get("[data-timeline-bar][data-state='complete']").should("have.length", 11);
+      cy.get("[data-action-row]").should("not.exist");
+      STEP_ORDER.forEach((name, index) => {
+        cy.get("[data-step-row]")
+          .eq(index)
+          .should("have.attr", "data-state", "complete")
+          .and("contain.text", name)
+          .and("contain.text", doneMeta[index] ?? "");
+      });
+
+      let allowReset = false;
+
+      cy.on("window:confirm", (message) => {
+        expect(message).to.eq("Reset this plan? This clears action progress.");
+        return allowReset;
+      });
+
+      cy.contains("button", "Reset plan").filter(":visible").click();
+      cy.get("[data-now-panel='full']").should(
+        "have.attr",
+        "data-state",
+        "complete",
+      );
+      cy.get("[data-timeline-bar][data-state='complete']").should("have.length", 11);
+
+      cy.then(() => {
+        allowReset = true;
+      });
+      cy.contains("button", "Reset plan").filter(":visible").click();
+
+      cy.get("[data-now-panel='full']").should(
+        "have.attr",
+        "data-state",
+        "waiting",
+      );
+      cy.get("[data-now-panel='full']").within(() => {
+        cy.contains("NEXT").should("be.visible");
+        cy.contains("Pat the fish dry").should("be.visible");
+      });
+      cy.get("[data-now-line]").should("not.exist");
+      cy.get("[data-timeline-bar][data-state='complete']").should("not.exist");
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "collapsed")
+        .and("contain.text", "3 actions · 18 min");
+
+      cy.reload();
+
+      cy.get("[data-now-panel='full']").should(
+        "have.attr",
+        "data-state",
+        "waiting",
+      );
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", "Details")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row] input")
+        .each(($input) => {
+          cy.wrap($input).should("not.be.checked");
+        });
     });
   });
 });

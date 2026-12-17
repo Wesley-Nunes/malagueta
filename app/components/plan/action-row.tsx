@@ -2,8 +2,12 @@ import type { ReactElement } from "react";
 
 import type { PlanActionView } from "@/app/lib/plan-execution";
 
+import styles from "./action-row.module.css";
+
 type ActionRowProps = {
   action: PlanActionView;
+  disabled: boolean;
+  onToggleAction: (key: string, checked: boolean) => void;
 };
 
 const NAME_TONE_CLASS = {
@@ -14,30 +18,68 @@ const NAME_TONE_CLASS = {
   checked: "text-ink-secondary",
 } as const;
 
-export function ActionRow({ action }: ActionRowProps): ReactElement {
+function checkboxClass(
+  checked: boolean,
+  disabled: boolean,
+  pulse: boolean,
+): string {
+  const base =
+    "col-start-1 row-start-1 m-0 h-6 w-6 shrink-0 appearance-none rounded-control border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+  if (disabled) {
+    return `${base} border-border-subtle bg-disabled-bg`;
+  }
+
+  if (checked) {
+    return `${base} border-primary bg-primary group-hover:border-primary-hover group-hover:bg-primary-hover`;
+  }
+
+  return `${base} border-border-strong bg-surface group-hover:bg-hover ${
+    pulse ? styles.pulse : ""
+  }`;
+}
+
+export function ActionRow({
+  action,
+  disabled,
+  onToggleAction,
+}: ActionRowProps): ReactElement {
   const checked = action.state === "checked";
+  const ready =
+    action.state === "overdue" || action.state === "checkDoneness";
 
   return (
     <li
       data-action-row
       data-state={action.state}
+      data-ready={ready ? "true" : "false"}
       className="px-2 py-2"
     >
-      <div className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-2">
-        <span
-          aria-hidden="true"
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-control border ${
-            checked
-              ? "border-primary bg-primary text-on-primary"
-              : "border-border-strong bg-transparent"
-          }`}
-        >
+      <label
+        className={`flex min-h-11 -my-2.5 items-center gap-2 ${
+          disabled ? "cursor-default" : "group cursor-pointer"
+        }`}
+      >
+        <span className="grid h-6 w-6 shrink-0 place-items-center">
+          <input
+            type="checkbox"
+            checked={checked}
+            disabled={disabled}
+            data-ready-pulse={ready ? "true" : undefined}
+            aria-label={action.entry.actionName}
+            onChange={(event) =>
+              onToggleAction(action.key, event.target.checked)
+            }
+            className={checkboxClass(checked, disabled, ready)}
+          />
           {checked ? (
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              className="h-4 w-4"
               aria-hidden="true"
+              className={`pointer-events-none col-start-1 row-start-1 h-4 w-4 ${
+                disabled ? "text-disabled-text" : "text-on-primary"
+              }`}
             >
               <path
                 d="M6 12.5 10 16.5 18 8"
@@ -49,17 +91,15 @@ export function ActionRow({ action }: ActionRowProps): ReactElement {
             </svg>
           ) : null}
         </span>
-        <div className="flex min-w-0 items-center justify-between gap-2">
-          <span
-            className={`type-label-sm min-w-0 ${NAME_TONE_CLASS[action.state]}`}
-          >
-            {action.entry.actionName}
-          </span>
-          <span className="type-body-sm shrink-0 whitespace-nowrap text-right text-ink-secondary">
-            {action.meta}
-          </span>
-        </div>
-      </div>
+        <span
+          className={`type-label-sm min-w-0 flex-1 ${NAME_TONE_CLASS[action.state]}`}
+        >
+          {action.entry.actionName}
+        </span>
+        <span className="type-body-sm shrink-0 whitespace-nowrap text-right text-ink-secondary">
+          {action.meta}
+        </span>
+      </label>
       {action.criterion === null ? null : (
         <p className="type-body-sm mt-1 pl-8 text-ink-secondary">
           {action.criterion}

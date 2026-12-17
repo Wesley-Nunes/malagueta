@@ -92,7 +92,10 @@ export function TimelineCard({
   const rows = buildTimelineRows(plan.entries);
   const timelineWindow = computeTimelineWindow(plan.start, plan.serveTime);
   const scales = timelineScales(timelineWindow.minutes);
-  const nowFraction = nowLineFraction(plan, now);
+  const nowFraction = nowLineFraction(
+    plan,
+    isComplete ? plan.serveTime : now,
+  );
   const trackMobile = `${scales.mobile.trackWidthPx}px`;
   const trackTablet = `${scales.tablet.trackWidthPx}px`;
   const trackDesktop = `${scales.desktop.trackWidthPx}px`;

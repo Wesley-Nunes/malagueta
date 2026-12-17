@@ -233,6 +233,10 @@ describe("now panel waiting state", () => {
       { key: "test-recipe:marinate-fish", clockTime: "18:40", name: "Marinate the fish", duration: "15 min" },
     ]);
     expect(view.steps.every((step) => !step.active)).toBe(true);
+    expect(view.steps[0]?.actions[0]?.blocked).toBe(false);
+    expect(
+      view.steps[4]?.actions.every((action) => action.blocked),
+    ).toBe(true);
     expect(view.steps.map((step) => step.meta)).toEqual([
       "3 actions · 18 min",
       "1 action · 20 min",
@@ -240,6 +244,72 @@ describe("now panel waiting state", () => {
       "2 actions · 4 min",
       "3 actions · 31 min",
     ]);
+  });
+
+  it("blocks actions until earlier actions in the same step and dependencies are checked", () => {
+    const view = buildPlanExecution(REFERENCE_PLAN, at(18, 37), new Set());
+
+    expect(
+      view.steps[0]?.actions.map((action) => action.blocked),
+    ).toEqual([false, true, true]);
+    expect(
+      view.steps[4]?.actions.map((action) => action.blocked),
+    ).toEqual([true, true, true]);
+
+    const afterPat = buildPlanExecution(
+      REFERENCE_PLAN,
+      at(18, 37),
+      completed("pat-fish-dry"),
+    );
+
+    expect(
+      afterPat.steps[0]?.actions.map((action) => action.blocked),
+    ).toEqual([false, false, true]);
+  });
+
+  it("requires same-step actions to be checked in authored order", () => {
+    const plan: Plan = {
+      start: at(18, 0),
+      serveTime: at(18, 20),
+      entries: [
+        makeEntry({
+          actionId: "first",
+          actionName: "First",
+          stepId: "same-step",
+          stepName: "Same step",
+          start: at(18, 0),
+          end: at(18, 5),
+        }),
+        makeEntry({
+          actionId: "second",
+          actionName: "Second",
+          stepId: "same-step",
+          stepName: "Same step",
+          start: at(18, 5),
+          end: at(18, 10),
+        }),
+      ],
+    };
+
+    const beforeFirst = buildPlanExecution(plan, at(18, 0), new Set());
+
+    expect(
+      beforeFirst.steps[0]?.actions.map((action) => ({
+        key: action.key,
+        blocked: action.blocked,
+      })),
+    ).toEqual([
+      { key: "test-recipe:first", blocked: false },
+      { key: "test-recipe:second", blocked: true },
+    ]);
+
+    const afterFirst = buildPlanExecution(
+      plan,
+      at(18, 0),
+      new Set(["test-recipe:first"]),
+    );
+
+    expect(afterFirst.steps[0]?.actions[1]?.blocked).toBe(false);
   });
 
   it("keeps the waiting countdown in whole minutes until the plan starts", () => {
@@ -291,7 +361,6 @@ describe("now panel active state", () => {
       { name: "Bake the Fish", meta: "3 actions · 31 min" },
     ]);
     const activeStep = viewAtStartOfArrange.steps[2];
-    expect(activeStep?.showDescription).toBe(true);
     expect(activeStep?.active).toBe(true);
     expect(activeStep?.actions.map((action) => ({ name: action.entry.actionName, state: action.state, meta: action.meta, criterion: action.criterion }))).toEqual([
       {
@@ -346,6 +415,7 @@ describe("now panel check doneness state", () => {
       active: false,
       meta: "2 actions · 4 min",
     });
+    expect(beforeCheck.steps[3]?.actions[0]?.blocked).toBe(true);
 
     const afterCheck = buildPlanExecution(
       REFERENCE_PLAN,
@@ -361,6 +431,7 @@ describe("now panel check doneness state", () => {
 
     expect(afterCheck.promotedKey).toBe("test-recipe:place-fish");
     expect(afterCheck.steps[3]?.active).toBe(true);
+    expect(afterCheck.steps[3]?.actions[0]?.blocked).toBe(false);
   });
 
   it("promotes the estimated action past its planned end without overdue copy", () => {
@@ -396,7 +467,6 @@ describe("now panel check doneness state", () => {
     expect(view.steps[1]?.meta).toBe("0 of 1 done · 3 min left");
     expect(view.steps[2]).toMatchObject({
       meta: "0 of 2 done · Check doneness",
-      showDescription: false,
       active: true,
     });
     expect(view.steps[2]?.actions[0]).toMatchObject({

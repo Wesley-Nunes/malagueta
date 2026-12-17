@@ -159,7 +159,8 @@ describe("now line fraction", () => {
     expect(nowLineFraction(plan, at(19, 0))).toBeCloseTo(1 / 3);
   });
 
-  it("stays inside the track and stops at serve time", () => {
-    expect(nowLineFraction(plan, at(19, 45))).toBeCloseTo(2 / 3);
+  it("tracks past serve time and stays inside the track", () => {
+    expect(nowLineFraction(plan, at(19, 45))).toBeCloseTo(5 / 6);
+    expect(nowLineFraction(plan, at(20, 30))).toBe(1);
   });
 });

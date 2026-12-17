@@ -104,6 +104,7 @@ function nextExpandedKeys(
   previousActiveKey: string | null,
   completedChanged: boolean,
   complete: boolean,
+  incompleteStepKeys: ReadonlySet<string>,
 ): ReadonlySet<string> {
   if (complete) {
     return new Set();
@@ -119,13 +120,34 @@ function nextExpandedKeys(
   }
 
   if (isMobileViewport()) {
+    const keepsFocusedStep = [...previous].some((key) =>
+      incompleteStepKeys.has(key),
+    );
+
+    if (keepsFocusedStep) {
+      return previous;
+    }
+
     return new Set([activeStepKey]);
   }
 
   const next = new Set(previous);
 
+  if (completedChanged) {
+    for (const key of [...next]) {
+      if (!incompleteStepKeys.has(key)) {
+        next.delete(key);
+      }
+    }
+  }
+
   if (activeChanged && previousActiveKey !== null) {
-    next.delete(previousActiveKey);
+    const keepPrevious =
+      completedChanged && incompleteStepKeys.has(previousActiveKey);
+
+    if (!keepPrevious) {
+      next.delete(previousActiveKey);
+    }
   }
 
   next.add(activeStepKey);
@@ -188,10 +210,8 @@ export function PlanWorkspace({
     () => planProgressStorageKey(slug, plan),
     [plan, slug],
   );
-  const { completed, setActionCompleted, resetProgress } = usePlanProgress(
-    storageKey,
-    knownKeys,
-  );
+  const { completed, completedAt, setActionCompleted, resetProgress } =
+    usePlanProgress(storageKey, knownKeys);
   const execution = useMemo(
     () => buildPlanExecution(plan, now, completed),
     [completed, now, plan],
@@ -221,6 +241,15 @@ export function PlanWorkspace({
       )?.key ?? null
     );
   }, [execution.promotedKey, execution.steps]);
+  const incompleteStepKeys = useMemo(
+    () =>
+      new Set(
+        execution.steps
+          .filter((step) => !step.complete)
+          .map((step) => step.key),
+      ),
+    [execution.steps],
+  );
   const [expansion, setExpansion] = useState<ExpansionState>(() => ({
     activeKey: activeStepKey,
     completed,
@@ -243,6 +272,7 @@ export function PlanWorkspace({
         expansion.activeKey,
         expansion.completed !== completed,
         isComplete,
+        incompleteStepKeys,
       ),
     });
   }
@@ -284,7 +314,7 @@ export function PlanWorkspace({
       return;
     }
 
-    setActionCompleted(key, checked);
+    setActionCompleted(key, checked, new Date());
   }
 
   function handleReset(): void {
@@ -333,6 +363,7 @@ export function PlanWorkspace({
             now={now}
             barStates={barStates}
             isComplete={isComplete}
+            completedAt={completedAt}
           />
           <p className="type-eyebrow mt-6 text-ink-secondary">STEPS</p>
           <ol className="mt-3 flex flex-col gap-2" aria-label="Plan steps">

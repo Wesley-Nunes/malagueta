@@ -2,10 +2,28 @@ import { z } from "zod";
 
 import type { Plan } from "@/domain/plan/generate-plan";
 
-const StoredProgressSchema = z.array(z.string());
-const EMPTY_PROGRESS: ReadonlySet<string> = new Set();
-const progressCache = new Map<string, ReadonlySet<string>>();
+const StoredProgressSchema = z.union([
+  z.array(z.string()),
+  z.object({
+    completed: z.array(z.string()),
+    completedAt: z
+      .string()
+      .refine((value) => !Number.isNaN(Date.parse(value)))
+      .nullable()
+      .optional(),
+  }),
+]);
+const EMPTY_PROGRESS: PlanProgress = {
+  completed: new Set(),
+  completedAt: null,
+};
+const progressCache = new Map<string, PlanProgress>();
 const progressListeners = new Map<string, Set<() => void>>();
+
+export type PlanProgress = {
+  completed: ReadonlySet<string>;
+  completedAt: string | null;
+};
 
 export const PLAN_RESET_CONFIRM =
   "Reset this plan? This clears action progress.";
@@ -17,9 +35,9 @@ export function planProgressStorageKey(slug: string, plan: Plan): string {
 export function parsePlanProgress(
   raw: string | null,
   knownKeys: ReadonlySet<string>,
-): Set<string> {
+): PlanProgress {
   if (raw === null) {
-    return new Set();
+    return EMPTY_PROGRESS;
   }
 
   let json: unknown;
@@ -27,22 +45,32 @@ export function parsePlanProgress(
   try {
     json = JSON.parse(raw);
   } catch {
-    return new Set();
+    return EMPTY_PROGRESS;
   }
 
   const parsed = StoredProgressSchema.safeParse(json);
 
   if (!parsed.success) {
-    return new Set();
+    return EMPTY_PROGRESS;
   }
 
-  return new Set(parsed.data.filter((key) => knownKeys.has(key)));
+  const stored = Array.isArray(parsed.data)
+    ? { completed: parsed.data, completedAt: null }
+    : parsed.data;
+  const completed = new Set(
+    stored.completed.filter((key) => knownKeys.has(key)),
+  );
+  const completedAt =
+    completed.size === knownKeys.size ? (stored.completedAt ?? null) : null;
+
+  return { completed, completedAt };
 }
 
-export function serializePlanProgress(
-  completed: ReadonlySet<string>,
-): string {
-  return JSON.stringify([...completed]);
+export function serializePlanProgress(progress: PlanProgress): string {
+  return JSON.stringify({
+    completed: [...progress.completed],
+    completedAt: progress.completedAt,
+  });
 }
 
 function readStoredProgress(storageKey: string): string | null {
@@ -82,7 +110,7 @@ export function subscribePlanProgress(
 export function getPlanProgressSnapshot(
   storageKey: string,
   knownKeys: ReadonlySet<string>,
-): ReadonlySet<string> {
+): PlanProgress {
   if (typeof window === "undefined") {
     return EMPTY_PROGRESS;
   }
@@ -100,20 +128,20 @@ export function getPlanProgressSnapshot(
   return loaded;
 }
 
-export function getServerPlanProgressSnapshot(): ReadonlySet<string> {
+export function getServerPlanProgressSnapshot(): PlanProgress {
   return EMPTY_PROGRESS;
 }
 
 export function setPlanProgress(
   storageKey: string,
-  completed: ReadonlySet<string>,
+  progress: PlanProgress,
 ): void {
-  progressCache.set(storageKey, completed);
+  progressCache.set(storageKey, progress);
 
   try {
     window.localStorage.setItem(
       storageKey,
-      serializePlanProgress(completed),
+      serializePlanProgress(progress),
     );
   } catch {
     // Storage can be unavailable or full; the plan still works in memory.

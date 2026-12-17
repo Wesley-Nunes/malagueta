@@ -1,5 +1,5 @@
 import { formatDuration } from "./duration";
-import { buildTimelineRows } from "./plan-timeline";
+import { buildTimelineRows, type TimelineStepRow } from "./plan-timeline";
 import { formatResources } from "./resource-label";
 import { formatClockTime } from "./serve-time";
 
@@ -31,6 +31,7 @@ export type PlanActionView = {
   key: string;
   entry: PlanEntry;
   state: ActionRowState;
+  blocked: boolean;
   meta: string;
   criterion: string | null;
 };
@@ -43,7 +44,7 @@ export type PlanStepView = {
   metaTone: MetaTone;
   complete: boolean;
   active: boolean;
-  showDescription: boolean;
+  running: boolean;
   actions: PlanActionView[];
 };
 
@@ -130,13 +131,12 @@ function isCompleted(
 }
 
 function isBlocked(
-  entry: PlanEntry,
-  byKey: ReadonlyMap<string, PlanEntry>,
+  key: string,
+  prerequisitesByKey: ReadonlyMap<string, readonly string[]>,
   completed: ReadonlySet<string>,
   cache: Map<string, boolean>,
   visiting: Set<string>,
 ): boolean {
-  const key = actionKey(entry);
   const cached = cache.get(key);
 
   if (cached !== undefined) {
@@ -150,16 +150,10 @@ function isBlocked(
   visiting.add(key);
   let blocked = false;
 
-  for (const dependencyId of entry.dependsOn) {
-    const dependency = byKey.get(`${entry.recipeSlug}:${dependencyId}`);
-
-    if (dependency === undefined) {
-      continue;
-    }
-
+  for (const prerequisite of prerequisitesByKey.get(key) ?? []) {
     if (
-      !isCompleted(dependency, completed) ||
-      isBlocked(dependency, byKey, completed, cache, visiting)
+      !completed.has(prerequisite) ||
+      isBlocked(prerequisite, prerequisitesByKey, completed, cache, visiting)
     ) {
       blocked = true;
       break;
@@ -170,6 +164,39 @@ function isBlocked(
   cache.set(key, blocked);
 
   return blocked;
+}
+
+/**
+ * Prerequisites are the declared dependencies plus every earlier action in
+ * the same step row, so actions must be checked in the order the cook sees
+ * them. Rows are already ordered by planned start.
+ */
+function buildPrerequisites(
+  rows: readonly TimelineStepRow[],
+): Map<string, string[]> {
+  const knownKeys = new Set(
+    rows.flatMap((row) => row.actions.map(actionKey)),
+  );
+  const prerequisitesByKey = new Map<string, string[]>();
+
+  for (const row of rows) {
+    const earlier: string[] = [];
+
+    for (const entry of row.actions) {
+      const key = actionKey(entry);
+      const declared = entry.dependsOn
+        .map((dependencyId) => `${entry.recipeSlug}:${dependencyId}`)
+        .filter((dependencyKey) => knownKeys.has(dependencyKey));
+
+      prerequisitesByKey.set(
+        key,
+        [...new Set([...declared, ...earlier])],
+      );
+      earlier.push(key);
+    }
+  }
+
+  return prerequisitesByKey;
 }
 
 function rowState(
@@ -592,9 +619,8 @@ export function buildPlanExecution(
   completed: ReadonlySet<string>,
 ): PlanExecution {
   const entries = plan.entries;
-  const byKey = new Map(
-    entries.map((entry) => [actionKey(entry), entry]),
-  );
+  const rows = buildTimelineRows(entries);
+  const prerequisitesByKey = buildPrerequisites(rows);
   const blockedCache = new Map<string, boolean>();
   const blockedByKey = new Map<string, boolean>();
 
@@ -603,13 +629,14 @@ export function buildPlanExecution(
 
     blockedByKey.set(
       key,
-      isBlocked(
-        entry,
-        byKey,
-        completed,
-        blockedCache,
-        new Set(),
-      ),
+      !isCompleted(entry, completed) &&
+        isBlocked(
+          key,
+          prerequisitesByKey,
+          completed,
+          blockedCache,
+          new Set(),
+        ),
     );
   }
 
@@ -639,6 +666,7 @@ export function buildPlanExecution(
       key,
       entry,
       state,
+      blocked: blockedByKey.get(key) === true,
       meta: actionRowMeta(entry, state, now),
       criterion: actionCriterion(entry, state),
     });
@@ -667,7 +695,6 @@ export function buildPlanExecution(
       ? null
       : (statesByKey.get(promotedKey) ?? null);
 
-  const rows = buildTimelineRows(entries);
   const steps = rows.map((row, index): PlanStepView => {
     const actionViews = row.actions.map(
       (entry) =>
@@ -675,6 +702,7 @@ export function buildPlanExecution(
           key: actionKey(entry),
           entry,
           state: "upcoming" as const,
+          blocked: false,
           meta: actionRowMeta(entry, "upcoming", now),
           criterion: actionCriterion(entry, "upcoming"),
         },
@@ -694,6 +722,12 @@ export function buildPlanExecution(
       (promotedState === "active" ||
         promotedState === "overdue" ||
         promotedState === "checkDoneness");
+    const running = actionViews.some(
+      (action) =>
+        action.state === "active" ||
+        action.state === "overdue" ||
+        action.state === "checkDoneness",
+    );
     const meta = stepMeta(
       actionViews,
       row.end,
@@ -712,7 +746,7 @@ export function buildPlanExecution(
       metaTone: meta.metaTone,
       complete,
       active,
-      showDescription: active && promotedState !== "checkDoneness",
+      running,
       actions: actionViews,
     };
   });

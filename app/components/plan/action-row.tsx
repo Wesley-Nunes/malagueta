@@ -45,6 +45,7 @@ export function ActionRow({
   onToggleAction,
 }: ActionRowProps): ReactElement {
   const checked = action.state === "checked";
+  const locked = disabled || action.blocked;
   const ready =
     action.state === "overdue" || action.state === "checkDoneness";
 
@@ -52,19 +53,20 @@ export function ActionRow({
     <li
       data-action-row
       data-state={action.state}
+      data-blocked={action.blocked ? "true" : "false"}
       data-ready={ready ? "true" : "false"}
       className="px-2 py-2"
     >
       <label
         className={`flex min-h-11 -my-2.5 items-center gap-2 ${
-          disabled ? "cursor-default" : "group cursor-pointer"
+          locked ? "cursor-default" : "group cursor-pointer"
         }`}
       >
         <span className="grid h-6 w-6 shrink-0 place-items-center">
           <input
             type="checkbox"
             checked={checked}
-            disabled={disabled}
+            disabled={locked}
             data-ready-pulse={ready ? "true" : undefined}
             aria-label={action.entry.actionName}
             onChange={(event) =>

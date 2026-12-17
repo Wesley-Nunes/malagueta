@@ -11,34 +11,78 @@ import type { Plan } from "@/domain/plan/generate-plan";
 const KNOWN_KEYS = new Set(["recipe:pat-fish-dry", "recipe:season-fish"]);
 
 describe("plan progress storage", () => {
-  it("round-trips completed action keys", () => {
-    const completed = new Set(["recipe:pat-fish-dry"]);
+  it("round-trips completed action keys and the completion time", () => {
+    const completedAt = "2026-12-13T18:45:00.000Z";
+    const progress = {
+      completed: new Set(["recipe:pat-fish-dry", "recipe:season-fish"]),
+      completedAt,
+    };
 
-    expect(parsePlanProgress(serializePlanProgress(completed), KNOWN_KEYS)).toEqual(
-      completed,
-    );
+    expect(
+      parsePlanProgress(serializePlanProgress(progress), KNOWN_KEYS),
+    ).toEqual(progress);
   });
 
-  it("returns an empty set without stored progress", () => {
-    expect(parsePlanProgress(null, KNOWN_KEYS)).toEqual(new Set());
+  it("returns empty progress without stored progress", () => {
+    expect(parsePlanProgress(null, KNOWN_KEYS)).toEqual({
+      completed: new Set(),
+      completedAt: null,
+    });
   });
 
-  it("ignores malformed JSON and non-string arrays", () => {
-    expect(parsePlanProgress("{", KNOWN_KEYS)).toEqual(new Set());
-    expect(parsePlanProgress("{\"done\":true}", KNOWN_KEYS)).toEqual(new Set());
-    expect(parsePlanProgress("[1, 2]", KNOWN_KEYS)).toEqual(new Set());
+  it("accepts the legacy completed-key array without a completion time", () => {
+    expect(
+      parsePlanProgress(
+        JSON.stringify(["recipe:pat-fish-dry", "recipe:season-fish"]),
+        KNOWN_KEYS,
+      ),
+    ).toEqual({
+      completed: new Set(["recipe:pat-fish-dry", "recipe:season-fish"]),
+      completedAt: null,
+    });
   });
 
-  it("drops stale keys from another recipe or plan", () => {
-    const raw = JSON.stringify([
-      "recipe:pat-fish-dry",
-      "other-recipe:pat-fish-dry",
-      "recipe:removed-action",
-    ]);
+  it("ignores malformed JSON and invalid records", () => {
+    expect(parsePlanProgress("{", KNOWN_KEYS)).toEqual({
+      completed: new Set(),
+      completedAt: null,
+    });
+    expect(parsePlanProgress("{\"done\":true}", KNOWN_KEYS)).toEqual({
+      completed: new Set(),
+      completedAt: null,
+    });
+    expect(parsePlanProgress("[1, 2]", KNOWN_KEYS)).toEqual({
+      completed: new Set(),
+      completedAt: null,
+    });
+    expect(
+      parsePlanProgress(
+        JSON.stringify({
+          completed: ["recipe:pat-fish-dry"],
+          completedAt: "not-a-date",
+        }),
+        KNOWN_KEYS,
+      ),
+    ).toEqual({
+      completed: new Set(),
+      completedAt: null,
+    });
+  });
 
-    expect(parsePlanProgress(raw, KNOWN_KEYS)).toEqual(
-      new Set(["recipe:pat-fish-dry"]),
-    );
+  it("drops stale keys and a completion time that no longer applies", () => {
+    const raw = JSON.stringify({
+      completed: [
+        "recipe:pat-fish-dry",
+        "other-recipe:pat-fish-dry",
+        "recipe:removed-action",
+      ],
+      completedAt: "2026-12-13T18:45:00.000Z",
+    });
+
+    expect(parsePlanProgress(raw, KNOWN_KEYS)).toEqual({
+      completed: new Set(["recipe:pat-fish-dry"]),
+      completedAt: null,
+    });
   });
 
   it("keys progress by recipe and planned start", () => {

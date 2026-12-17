@@ -12,11 +12,6 @@ type StepRowProps = {
   onToggleAction: (key: string, checked: boolean) => void;
 };
 
-// The recipe schema has no step description yet; this is the approved prose
-// placeholder from the plan page spec.
-const STEP_DESCRIPTION =
-  "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.";
-
 function stepState(step: PlanStepView, expanded: boolean): string {
   if (step.complete) {
     return "complete";
@@ -24,6 +19,10 @@ function stepState(step: PlanStepView, expanded: boolean): string {
 
   if (step.active) {
     return expanded ? "activeExpanded" : "activeCollapsed";
+  }
+
+  if (step.running && !expanded) {
+    return "activeCollapsed";
   }
 
   return expanded ? "expanded" : "collapsed";
@@ -39,8 +38,6 @@ export function StepRow({
   const frameClass = step.active
     ? "border-2 border-now p-[14px]"
     : "border border-border-subtle p-[15px]";
-  const showDescription =
-    expanded && (step.active ? step.showDescription : true);
 
   return (
     <li
@@ -49,29 +46,27 @@ export function StepRow({
       data-state={stepState(step, expanded)}
       className={`rounded-card bg-surface ${frameClass}`}
     >
-      <div className="flex items-center gap-3">
+      <button
+        type="button"
+        onClick={() => onToggle(step.key)}
+        aria-expanded={expanded}
+        aria-controls={expanded ? `step-actions-${step.number}` : undefined}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
         <span className="type-eyebrow shrink-0 text-ink-secondary">
           {step.number}
         </span>
-        <h3
+        <span
           className={`type-label-md min-w-0 ${
             step.complete ? "text-ink-secondary" : "text-ink"
           }`}
         >
           {step.name}
-        </h3>
-        <button
-          type="button"
-          onClick={() => onToggle(step.key)}
-          aria-expanded={expanded}
-          aria-controls={
-            expanded ? `step-actions-${step.number}` : undefined
-          }
-          className="type-body-sm ml-auto shrink-0 cursor-pointer pl-3 leading-5 text-ink-secondary"
-        >
+        </span>
+        <span className="type-body-sm ml-auto shrink-0 pl-3 leading-5 text-ink-secondary">
           {expanded ? "Hide" : "Details"}
-        </button>
-      </div>
+        </span>
+      </button>
       <p
         className={`type-body-sm mt-2 ${
           step.metaTone === "urgent"
@@ -82,27 +77,20 @@ export function StepRow({
         {step.meta}
       </p>
       {expanded ? (
-        <>
-          {showDescription ? (
-            <p className="type-body-md mt-2 hidden text-ink-secondary tablet:block">
-              {STEP_DESCRIPTION}
-            </p>
-          ) : null}
-          <ol
-            id={`step-actions-${step.number}`}
-            className="mt-2 flex flex-col gap-2"
-            aria-label={`${step.name} actions`}
-          >
-            {step.actions.map((action) => (
-              <ActionRow
-                key={action.key}
-                action={action}
-                disabled={disabled}
-                onToggleAction={onToggleAction}
-              />
-            ))}
-          </ol>
-        </>
+        <ol
+          id={`step-actions-${step.number}`}
+          className="mt-2 flex flex-col gap-2"
+          aria-label={`${step.name} actions`}
+        >
+          {step.actions.map((action) => (
+            <ActionRow
+              key={action.key}
+              action={action}
+              disabled={disabled}
+              onToggleAction={onToggleAction}
+            />
+          ))}
+        </ol>
       ) : null}
     </li>
   );

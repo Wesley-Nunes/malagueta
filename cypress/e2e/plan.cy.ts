@@ -529,8 +529,14 @@ describe("plan page", () => {
 
       // Complete the first step early so the active estimated action moves to 03.
       cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(0).find("label").click();
-      cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(2).find("label").click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row]")
+        .eq(2)
+        .find("input")
+        .should("be.disabled");
       cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(1).find("label").click();
+      cy.get("[data-step-row]").eq(0).find("[data-action-row]").eq(2).find("label").click();
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -602,6 +608,233 @@ describe("plan page", () => {
       cy.get("[data-now-panel='compact']").within(() => {
         cy.contains("NOW").should("be.visible");
         cy.contains("Arrange the fish over the vegetables").should("be.visible");
+      });
+    });
+
+    it("blocks actions out of order and unlocks them in sequence - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("desktop");
+      cy.clearLocalStorage();
+      cy.clock(shiftMinutes(start, -7).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", "Details")
+        .click();
+      const fishInputs = () =>
+        cy.get("[data-step-row]").eq(0).find("[data-action-row] input");
+
+      fishInputs().eq(0).should("be.enabled");
+      fishInputs().eq(1).should("be.disabled");
+      fishInputs().eq(2).should("be.disabled");
+
+      fishInputs().eq(0).click();
+      fishInputs().eq(1).should("be.enabled");
+      fishInputs().eq(2).should("be.disabled");
+
+      fishInputs().eq(1).click();
+      fishInputs().eq(2).should("be.enabled");
+
+      cy.get("[data-step-row]")
+        .eq(4)
+        .contains("button", "Details")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(4)
+        .find("[data-action-row] input")
+        .each(($input) => {
+          cy.wrap($input).should("be.disabled");
+        });
+    });
+
+    it("focuses concurrent steps and shows live remaining times - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+
+      cy.setDevice("desktop");
+      cy.clearLocalStorage();
+      cy.clock(shiftMinutes(start, 12).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded");
+
+      // Check the two fish preparation actions so the vegetables step is promoted.
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row] input")
+        .eq(0)
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row] input")
+        .eq(1)
+        .click();
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "expanded")
+        .find("[data-action-row]")
+        .eq(2)
+        .should("have.attr", "data-state", "active")
+        .and("contain.text", "Marinate the fish")
+        .and("contain.text", "Now · 6 min left");
+      cy.get("[data-step-row]")
+        .eq(1)
+        .should("have.attr", "data-state", "activeCollapsed")
+        .and("contain.text", "0 of 1 done · 10 min left");
+      cy.get("[data-step-row]")
+        .eq(2)
+        .should("have.attr", "data-state", "activeExpanded");
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", STEP_ORDER[0] ?? "")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeCollapsed");
+      cy.get("[data-step-row]")
+        .eq(0)
+        .contains("button", STEP_ORDER[0] ?? "")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "expanded");
+
+      cy.get("[data-step-row]")
+        .eq(1)
+        .contains("button", STEP_ORDER[1] ?? "")
+        .click();
+      cy.get("[data-step-row]")
+        .eq(1)
+        .should("have.attr", "data-state", "expanded")
+        .find("[data-action-row]")
+        .should("have.attr", "data-state", "active")
+        .and("contain.text", "Now · 10 min left");
+
+      cy.get("[data-step-row]")
+        .eq(2)
+        .should("have.attr", "data-state", "activeExpanded");
+      cy.contains("Lorem ipsum").should("not.exist");
+    });
+
+    it("freezes the now line at completion time and reset restores live state - desktop", () => {
+      const serveDate = referenceServeDate();
+      const start = planStartFor(serveDate);
+      const serve = formatTime(serveDate);
+      const completedAt = formatTime(shiftMinutes(start, 20));
+      const resetAt = formatTime(shiftMinutes(start, 25));
+      const stepActionCounts = [3, 1, 2, 2, 3];
+
+      cy.setDevice("desktop");
+      cy.clearLocalStorage();
+      cy.clock(shiftMinutes(start, 20).getTime());
+      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+      cy.get("[data-step-row]")
+        .eq(0)
+        .should("have.attr", "data-state", "activeExpanded");
+
+      for (
+        let stepIndex = 0;
+        stepIndex < stepActionCounts.length;
+        stepIndex++
+      ) {
+        cy.get("[data-step-row]")
+          .eq(stepIndex)
+          .then(($row) => {
+            const state = $row.attr("data-state") ?? "";
+
+            if (state === "collapsed" || state === "activeCollapsed") {
+              cy.wrap($row).find("button").click();
+            }
+          });
+
+        const count = stepActionCounts[stepIndex] ?? 0;
+
+        for (let actionIndex = 0; actionIndex < count; actionIndex++) {
+          cy.get("[data-step-row]")
+            .eq(stepIndex)
+            .find("[data-action-row] input")
+            .eq(actionIndex)
+            .click();
+        }
+      }
+
+      cy.get("[data-now-panel='full']").should(
+        "have.attr",
+        "data-state",
+        "complete",
+      );
+      cy.get("[data-timeline-bar][data-state='complete']").should(
+        "have.length",
+        11,
+      );
+      cy.get("[data-now-line]").should(
+        "have.attr",
+        "data-now-time",
+        completedAt,
+      );
+
+      cy.tick(5 * 60_000);
+      cy.get("[data-now-line]").should(
+        "have.attr",
+        "data-now-time",
+        completedAt,
+      );
+
+      cy.on("window:confirm", () => true);
+      cy.contains("button", "Reset plan").filter(":visible").click();
+
+      cy.get("[data-now-panel='full']").should(
+        "not.have.attr",
+        "data-state",
+        "complete",
+      );
+      cy.get("[data-now-line]").should("have.attr", "data-now-time", resetAt);
+      cy.get("[data-timeline-bar][data-state='complete']").should("not.exist");
+      cy.get("[data-step-row]").eq(0).then(($row) => {
+        const state = $row.attr("data-state") ?? "";
+
+        if (state === "collapsed" || state === "activeCollapsed") {
+          cy.wrap($row).find("button").click();
+        }
+      });
+      cy.get("[data-step-row]")
+        .eq(0)
+        .find("[data-action-row] input")
+        .each(($input) => {
+          cy.wrap($input).should("not.be.checked");
+        });
+    });
+
+    (["tablet", "desktop"] as const).forEach((device) => {
+      it(`renders expanded steps from recipe data without placeholder copy - ${device}`, () => {
+        const serveDate = referenceServeDate();
+        const start = planStartFor(serveDate);
+        const serve = formatTime(serveDate);
+
+        cy.setDevice(device);
+        cy.clearLocalStorage();
+        cy.clock(shiftMinutes(start, -7).getTime());
+        cy.visit(`${PLAN_PATH}?serve=${serve}`);
+
+        cy.get("[data-step-row]")
+          .eq(0)
+          .contains("button", "Details")
+          .click();
+        cy.get("[data-step-row]")
+          .eq(0)
+          .should("contain.text", "Pat the fish dry")
+          .and("not.contain.text", "Lorem ipsum");
+        cy.contains("Lorem ipsum").should("not.exist");
       });
     });
 

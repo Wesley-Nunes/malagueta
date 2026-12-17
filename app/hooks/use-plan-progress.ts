@@ -9,16 +9,21 @@ import {
   subscribePlanProgress,
 } from "@/app/lib/plan-progress";
 
-type PlanProgress = {
+type UsePlanProgress = {
   completed: ReadonlySet<string>;
-  setActionCompleted: (key: string, checked: boolean) => void;
+  completedAt: string | null;
+  setActionCompleted: (
+    key: string,
+    checked: boolean,
+    checkedAt: Date,
+  ) => void;
   resetProgress: () => void;
 };
 
 export function usePlanProgress(
   storageKey: string,
   knownKeys: ReadonlySet<string>,
-): PlanProgress {
+): UsePlanProgress {
   const subscribe = useCallback(
     (listener: () => void) =>
       subscribePlanProgress(storageKey, listener),
@@ -28,34 +33,46 @@ export function usePlanProgress(
     () => getPlanProgressSnapshot(storageKey, knownKeys),
     [knownKeys, storageKey],
   );
-  const completed = useSyncExternalStore(
+  const progress = useSyncExternalStore(
     subscribe,
     getSnapshot,
     getServerPlanProgressSnapshot,
   );
   const setActionCompleted = useCallback(
-    (key: string, checked: boolean) => {
+    (key: string, checked: boolean, checkedAt: Date) => {
       const current = getPlanProgressSnapshot(storageKey, knownKeys);
 
-      if (current.has(key) === checked) {
+      if (current.completed.has(key) === checked) {
         return;
       }
 
-      const next = new Set(current);
+      const completed = new Set(current.completed);
 
       if (checked) {
-        next.add(key);
+        completed.add(key);
       } else {
-        next.delete(key);
+        completed.delete(key);
       }
 
-      setPlanProgress(storageKey, next);
+      setPlanProgress(storageKey, {
+        completed,
+        completedAt:
+          completed.size === knownKeys.size ? checkedAt.toISOString() : null,
+      });
     },
     [knownKeys, storageKey],
   );
   const resetProgress = useCallback(() => {
-    setPlanProgress(storageKey, new Set());
+    setPlanProgress(storageKey, {
+      completed: new Set(),
+      completedAt: null,
+    });
   }, [storageKey]);
 
-  return { completed, setActionCompleted, resetProgress };
+  return {
+    completed: progress.completed,
+    completedAt: progress.completedAt,
+    setActionCompleted,
+    resetProgress,
+  };
 }

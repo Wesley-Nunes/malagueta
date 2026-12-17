@@ -8,8 +8,8 @@ type TopbarProps = {
 
 export function Topbar({ context }: TopbarProps): ReactElement {
   return (
-    <header className="border-b border-border-subtle bg-app">
-      <div className="mx-auto flex h-[var(--size-topbar-height)] w-full max-w-[var(--size-page-max)] items-center justify-between gap-4 px-4 tablet:px-6 desktop:px-0">
+    <header className="sticky top-0 z-40 h-[var(--size-topbar-height)] border-b border-border-subtle bg-app">
+      <div className="mx-auto flex h-[calc(var(--size-topbar-height)-1px)] w-full max-w-[var(--size-page-max)] items-center justify-between gap-4 px-4 tablet:px-6 desktop:px-0">
         <Link
           href="/"
           aria-label="malagueta — home"

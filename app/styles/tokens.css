@@ -67,6 +67,11 @@
   --text-label-sm--line-height: 1.23;
   --text-time: 16px;
   --text-time--line-height: 1.25;
+  --text-timer: 28px;
+  --text-timer--line-height: 1.14;
+
+  /* Elevation */
+  --shadow-now-panel: 0 8px 24px rgb(54 43 36 / 0.1);
 
   /* Tracking */
   --tracking-display: 0.8px;

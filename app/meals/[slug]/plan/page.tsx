@@ -28,9 +28,5 @@ export default async function PlanRoute({
     redirect(`/meals/${slug}`);
   }
 
-  return (
-    <div className="pb-8 pt-4 tablet:pt-6 desktop:pt-6">
-      <PlanPage slug={slug} serveTime={serveTime} />
-    </div>
-  );
+  return <PlanPage slug={slug} serveTime={serveTime} />;
 }

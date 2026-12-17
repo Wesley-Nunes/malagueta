@@ -1,8 +1,15 @@
-import type { CSSProperties, ReactElement } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ReactElement,
+} from "react";
 
 import { JumpToNowButton } from "./jump-to-now-button";
 import { TimelineBar } from "./timeline-bar";
 
+import type { TimelineBarState } from "@/app/lib/plan-copy";
+import { actionKey } from "@/app/lib/plan-execution";
 import {
   buildTimelineRows,
   computeTimelineWindow,
@@ -17,6 +24,8 @@ import type { Plan } from "@/domain/plan/generate-plan";
 type TimelineCardProps = {
   plan: Plan;
   now: Date;
+  barStates: ReadonlyMap<string, TimelineBarState>;
+  isComplete: boolean;
 };
 
 type TimelineCssVars = CSSProperties & {
@@ -64,7 +73,22 @@ function trackStyle(timelineWindow: TimelineWindow): CSSProperties {
   };
 }
 
-export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
+export function TimelineCard({
+  plan,
+  now,
+  barStates,
+  isComplete,
+}: TimelineCardProps): ReactElement {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+
+    if (isComplete && scroller !== null) {
+      scroller.scrollLeft = scroller.scrollWidth;
+    }
+  }, [isComplete]);
+
   const rows = buildTimelineRows(plan.entries);
   const timelineWindow = computeTimelineWindow(plan.start, plan.serveTime);
   const scales = timelineScales(timelineWindow.minutes);
@@ -97,7 +121,7 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
     scales.desktop.overflows,
   ];
   const showJump =
-    nowFraction !== null && overflows.some((overflow) => overflow);
+    !isComplete && nowFraction !== null && overflows.some((overflow) => overflow);
   const jumpVisibility = visibilityClass(
     scales.mobile.overflows,
     scales.tablet.overflows,
@@ -133,7 +157,11 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
         ) : null}
       </div>
 
-      <div id={SCROLL_ID} className="overflow-x-auto px-3 pb-3 tablet:px-[11px] desktop:px-[11px]">
+      <div
+        ref={scrollerRef}
+        id={SCROLL_ID}
+        className="overflow-x-auto px-3 pb-[10px] tablet:px-[11px] desktop:px-[11px]"
+      >
         <div className="w-[var(--timeline-content-mobile)] tablet:w-[var(--timeline-content-tablet)] desktop:w-[var(--timeline-content-desktop)]">
           <div className="flex h-[18px]">
             <div className="w-[var(--size-timeline-label-width)] shrink-0" />
@@ -177,10 +205,9 @@ export function TimelineCard({ plan, now }: TimelineCardProps): ReactElement {
                       <TimelineBar
                         key={entry.actionId}
                         entry={entry}
-                        entries={plan.entries}
+                        state={barStates.get(actionKey(entry)) ?? "upcoming"}
                         timelineWindow={timelineWindow}
                         scales={scales}
-                        now={now}
                       />
                     ))}
                   </div>

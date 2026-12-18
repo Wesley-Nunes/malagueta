@@ -206,20 +206,23 @@ export function timeFraction(
 
 /**
  * Fraction of the track where the now line sits; null before the plan starts.
- * The line stays inside the track and parks at serve time once the plan ends.
+ * The line stays inside the track up to the end of the timeline window, so it
+ * can show a completion time later than the planned serve time.
  */
 export function nowLineFraction(
   plan: Pick<Plan, "start" | "serveTime">,
   now: Date,
+  timelineWindow: TimelineWindow = computeTimelineWindow(
+    plan.start,
+    plan.serveTime,
+  ),
 ): number | null {
   if (now.getTime() < plan.start.getTime()) {
     return null;
   }
 
-  const timelineWindow = computeTimelineWindow(plan.start, plan.serveTime);
-  const capped = Math.min(now.getTime(), plan.serveTime.getTime());
   const clamped = Math.min(
-    Math.max(capped, timelineWindow.start.getTime()),
+    Math.max(now.getTime(), timelineWindow.start.getTime()),
     timelineWindow.end.getTime(),
   );
 

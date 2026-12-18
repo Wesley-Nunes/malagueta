@@ -92,6 +92,7 @@ export async function PlanPage({
       plan={result.plan}
       initialNowMs={Math.floor(now.getTime() / SECOND_MS) * SECOND_MS}
       recipeName={recipe.name}
+      slug={slug}
       serveTime={serveTime}
       servings={recipe.servings}
       stepCount={stepCount}

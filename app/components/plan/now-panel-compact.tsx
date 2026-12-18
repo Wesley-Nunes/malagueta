@@ -1,9 +1,14 @@
 import type { ReactElement } from "react";
 
+import Link from "next/link";
+
 import type { NowCompactView } from "@/app/lib/plan-execution";
 
 type NowPanelCompactProps = {
   view: NowCompactView;
+  slug: string;
+  targetStepKey: string | null;
+  onOpenStep: (key: string) => void;
 };
 
 const STATE_VERTICAL_CLASS: Record<NowCompactView["state"], string> = {
@@ -22,7 +27,12 @@ const EYEBROW_TONE_CLASS: Record<NowCompactView["state"], string> = {
   complete: "text-ink-secondary",
 };
 
-export function NowPanelCompact({ view }: NowPanelCompactProps): ReactElement {
+export function NowPanelCompact({
+  view,
+  slug,
+  targetStepKey,
+  onOpenStep,
+}: NowPanelCompactProps): ReactElement {
   return (
     <section
       aria-label="Now"
@@ -45,13 +55,27 @@ export function NowPanelCompact({ view }: NowPanelCompactProps): ReactElement {
         </div>
         <div className="flex items-center justify-between gap-3">
           <p className="type-label-md min-w-0 text-ink">{view.title}</p>
-          <button
-            type="button"
-            disabled
-            className="type-body-sm shrink-0 cursor-default text-urgent disabled:pointer-events-none"
-          >
-            {view.actionLabel}
-          </button>
+          {view.state === "complete" ? (
+            <Link
+              href={`/meals/${slug}`}
+              className="type-body-sm shrink-0 text-urgent"
+            >
+              {view.actionLabel}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              disabled={targetStepKey === null}
+              onClick={() => {
+                if (targetStepKey !== null) {
+                  onOpenStep(targetStepKey);
+                }
+              }}
+              className="type-body-sm shrink-0 cursor-pointer text-urgent disabled:cursor-default"
+            >
+              {view.actionLabel}
+            </button>
+          )}
         </div>
         {view.criterion === null ? null : (
           <p className="type-body-sm text-ink-secondary">{view.criterion}</p>

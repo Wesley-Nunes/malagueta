@@ -10,6 +10,7 @@ import { TimelineBar } from "./timeline-bar";
 
 import type { TimelineBarState } from "@/app/lib/plan-copy";
 import { actionKey } from "@/app/lib/plan-execution";
+import { scrollTimelineToNow } from "@/app/lib/plan-timeline-scroll";
 import {
   buildTimelineRows,
   computeTimelineWindow,
@@ -26,6 +27,7 @@ type TimelineCardProps = {
   now: Date;
   barStates: ReadonlyMap<string, TimelineBarState>;
   isComplete: boolean;
+  completedAt: string | null;
 };
 
 type TimelineCssVars = CSSProperties & {
@@ -78,21 +80,38 @@ export function TimelineCard({
   now,
   barStates,
   isComplete,
+  completedAt,
 }: TimelineCardProps): ReactElement {
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
 
-    if (isComplete && scroller !== null) {
-      scroller.scrollLeft = scroller.scrollWidth;
+    if (scroller === null) {
+      return;
     }
-  }, [isComplete]);
+
+    if (isComplete) {
+      scrollTimelineToNow(scroller);
+    } else {
+      scroller.scrollLeft = 0;
+    }
+  }, [completedAt, isComplete]);
 
   const rows = buildTimelineRows(plan.entries);
-  const timelineWindow = computeTimelineWindow(plan.start, plan.serveTime);
+  const baseWindow = computeTimelineWindow(plan.start, plan.serveTime);
+  const completionTime = completedAt === null ? null : new Date(completedAt);
+  const nowLineNow = isComplete
+    ? (completionTime ?? plan.serveTime)
+    : now;
+  const timelineWindow =
+    isComplete &&
+    completionTime !== null &&
+    completionTime.getTime() > baseWindow.end.getTime()
+      ? computeTimelineWindow(plan.start, completionTime)
+      : baseWindow;
   const scales = timelineScales(timelineWindow.minutes);
-  const nowFraction = nowLineFraction(plan, now);
+  const nowFraction = nowLineFraction(plan, nowLineNow, timelineWindow);
   const trackMobile = `${scales.mobile.trackWidthPx}px`;
   const trackTablet = `${scales.tablet.trackWidthPx}px`;
   const trackDesktop = `${scales.desktop.trackWidthPx}px`;
@@ -218,6 +237,7 @@ export function TimelineCard({
               <div
                 aria-hidden="true"
                 data-now-line
+                data-now-time={formatClockTime(nowLineNow)}
                 className="pointer-events-none absolute bottom-[6px] left-[var(--now-left-mobile)] top-[6px] z-[5] w-[var(--size-indicator-line)] bg-now tablet:left-[var(--now-left-tablet)] desktop:left-[var(--now-left-desktop)]"
               />
             ) : null}

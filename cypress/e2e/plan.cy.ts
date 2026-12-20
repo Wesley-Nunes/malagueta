@@ -45,6 +45,25 @@ function planStartFor(serveDate: Date): Date {
   return shiftMinutes(serveDate, -PLAN_DURATION_MIN);
 }
 
+const SECOND_MS = 1_000;
+
+// The plan is built when the page opens, from the browser clock. Visit at or
+// before the plan start so the plan is feasible, then jump to the target time.
+function visitPlanAt(serve: string, start: Date, target: Date): void {
+  if (target.getTime() <= start.getTime()) {
+    cy.clock(target.getTime());
+    cy.visit(`${PLAN_PATH}?serve=${serve}`);
+    return;
+  }
+
+  cy.clock(start.getTime());
+  cy.visit(`${PLAN_PATH}?serve=${serve}`);
+  // Wait for the plan to build at the page's own clock before moving time.
+  cy.contains("TIMELINE").should("be.visible");
+  cy.clock().invoke("setSystemTime", target.getTime() - SECOND_MS);
+  cy.tick(SECOND_MS);
+}
+
 function feasibleServeTime(): string {
   // A clock time already passed today means tomorrow, so this stays feasible
   // even when the test runs shortly before midnight.
@@ -129,6 +148,7 @@ describe("plan page", () => {
         "not.contain.text",
         "~",
       );
+      cy.contains("button", "Reset plan").should("not.exist");
     });
   });
 
@@ -185,8 +205,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("mobile");
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.contains(`Starts ${formatTime(start)}`).should("be.visible");
       cy.get("[data-now-panel='compact']").within(() => {
@@ -215,8 +234,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.get("[data-now-panel='full']").within(() => {
         cy.contains("NEXT").should("be.visible");
@@ -253,8 +271,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("mobile");
-      cy.clock(new Date(start.getTime() + 30_000).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, new Date(start.getTime() + 30_000));
 
       cy.contains("In progress").should("be.visible");
       cy.get("[data-now-panel='compact']").within(() => {
@@ -325,8 +342,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
-      cy.clock(new Date(start.getTime() + 30_000).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, new Date(start.getTime() + 30_000));
 
       cy.get("[data-now-panel='full']").within(() => {
         cy.contains("NOW").should("be.visible");
@@ -353,8 +369,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("mobile");
-      cy.clock(shiftMinutes(start, 19).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 19));
 
       cy.contains("In progress").should("be.visible");
       cy.contains("Behind schedule").should("not.exist");
@@ -389,8 +404,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
-      cy.clock(shiftMinutes(start, 24).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 24));
 
       cy.contains("Behind schedule").should("be.visible");
       cy.get("[data-timeline-bar][aria-label^='Preheat the oven']").should(
@@ -426,8 +440,7 @@ describe("plan page", () => {
 
       cy.setDevice("mobile");
       cy.clearLocalStorage();
-      cy.clock(new Date(start.getTime() + 30_000).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, new Date(start.getTime() + 30_000));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -465,8 +478,7 @@ describe("plan page", () => {
 
       cy.setDevice("mobile");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -514,8 +526,7 @@ describe("plan page", () => {
 
       cy.setDevice("mobile");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, 19).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 19));
 
       cy.contains("In progress").should("be.visible");
       cy.get("[data-now-panel='compact']").should(
@@ -618,8 +629,7 @@ describe("plan page", () => {
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -658,8 +668,7 @@ describe("plan page", () => {
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, 12).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 12));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -725,18 +734,16 @@ describe("plan page", () => {
       cy.contains("Lorem ipsum").should("not.exist");
     });
 
-    it("freezes the now line at completion time and reset restores live state - desktop", () => {
+    it("freezes the now line at completion time and stays complete as time passes - desktop", () => {
       const serveDate = referenceServeDate();
       const start = planStartFor(serveDate);
       const serve = formatTime(serveDate);
       const completedAt = formatTime(shiftMinutes(start, 20));
-      const resetAt = formatTime(shiftMinutes(start, 25));
       const stepActionCounts = [3, 1, 2, 2, 3];
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, 20).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 20));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -789,30 +796,12 @@ describe("plan page", () => {
         "data-now-time",
         completedAt,
       );
-
-      cy.on("window:confirm", () => true);
-      cy.contains("button", "Reset plan").filter(":visible").click();
-
       cy.get("[data-now-panel='full']").should(
-        "not.have.attr",
+        "have.attr",
         "data-state",
         "complete",
       );
-      cy.get("[data-now-line]").should("have.attr", "data-now-time", resetAt);
-      cy.get("[data-timeline-bar][data-state='complete']").should("not.exist");
-      cy.get("[data-step-row]").eq(0).then(($row) => {
-        const state = $row.attr("data-state") ?? "";
-
-        if (state === "collapsed" || state === "activeCollapsed") {
-          cy.wrap($row).find("button").click();
-        }
-      });
-      cy.get("[data-step-row]")
-        .eq(0)
-        .find("[data-action-row] input")
-        .each(($input) => {
-          cy.wrap($input).should("not.be.checked");
-        });
+      cy.contains("button", "Reset plan").should("not.exist");
     });
 
     (["tablet", "desktop"] as const).forEach((device) => {
@@ -823,8 +812,7 @@ describe("plan page", () => {
 
         cy.setDevice(device);
         cy.clearLocalStorage();
-        cy.clock(shiftMinutes(start, -7).getTime());
-        cy.visit(`${PLAN_PATH}?serve=${serve}`);
+        visitPlanAt(serve, start, shiftMinutes(start, -7));
 
         cy.get("[data-step-row]")
           .eq(0)
@@ -838,15 +826,14 @@ describe("plan page", () => {
       });
     });
 
-    it("completes the plan when every action is checked and resets it after confirmation - desktop", () => {
+    it("completes the plan when every action is checked and keeps completion across reload - desktop", () => {
       const serveDate = referenceServeDate();
       const start = planStartFor(serveDate);
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       const doneMeta = [
         "Done · 18 min",
@@ -892,59 +879,15 @@ describe("plan page", () => {
           .and("contain.text", doneMeta[index] ?? "");
       });
 
-      let allowReset = false;
-
-      cy.on("window:confirm", (message) => {
-        expect(message).to.eq("Reset this plan? This clears action progress.");
-        return allowReset;
-      });
-
-      cy.contains("button", "Reset plan").filter(":visible").click();
-      cy.get("[data-now-panel='full']").should(
-        "have.attr",
-        "data-state",
-        "complete",
-      );
-      cy.get("[data-timeline-bar][data-state='complete']").should("have.length", 11);
-
-      cy.then(() => {
-        allowReset = true;
-      });
-      cy.contains("button", "Reset plan").filter(":visible").click();
-
-      cy.get("[data-now-panel='full']").should(
-        "have.attr",
-        "data-state",
-        "waiting",
-      );
-      cy.get("[data-now-panel='full']").within(() => {
-        cy.contains("NEXT").should("be.visible");
-        cy.contains("Pat the fish dry").should("be.visible");
-      });
-      cy.get("[data-now-line]").should("not.exist");
-      cy.get("[data-timeline-bar][data-state='complete']").should("not.exist");
-      cy.get("[data-step-row]")
-        .eq(0)
-        .should("have.attr", "data-state", "collapsed")
-        .and("contain.text", "3 actions · 18 min");
-
+      cy.contains("button", "Reset plan").should("not.exist");
       cy.reload();
 
-      cy.get("[data-now-panel='full']").should(
-        "have.attr",
-        "data-state",
-        "waiting",
-      );
-      cy.get("[data-step-row]")
-        .eq(0)
-        .contains("button", "Details")
-        .click();
-      cy.get("[data-step-row]")
-        .eq(0)
-        .find("[data-action-row] input")
-        .each(($input) => {
-          cy.wrap($input).should("not.be.checked");
+      cy.get("[data-now-panel='full']")
+        .should("have.attr", "data-state", "complete")
+        .within(() => {
+          cy.contains("Meal complete").should("be.visible");
         });
+      cy.get("[data-timeline-bar][data-state='complete']").should("have.length", 11);
     });
   });
 });

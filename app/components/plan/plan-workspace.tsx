@@ -11,7 +11,6 @@ import { NowPanelCompact } from "./now-panel-compact";
 import { NowPanelFull } from "./now-panel-full";
 import { PlanDetails } from "./plan-details";
 import { PlanHeader } from "./plan-header";
-import { ResetPlanButton } from "./reset-plan-button";
 import { StepRow } from "./step-row";
 import { TimelineCard } from "./timeline-card";
 
@@ -22,10 +21,7 @@ import {
   buildPlanExecution,
   type ActionRowState,
 } from "@/app/lib/plan-execution";
-import {
-  PLAN_RESET_CONFIRM,
-  planProgressStorageKey,
-} from "@/app/lib/plan-progress";
+import { planProgressStorageKey } from "@/app/lib/plan-progress";
 import { formatClockTime } from "@/app/lib/serve-time";
 
 import type { Plan } from "@/domain/plan/generate-plan";
@@ -210,8 +206,10 @@ export function PlanWorkspace({
     () => planProgressStorageKey(slug, plan),
     [plan, slug],
   );
-  const { completed, completedAt, setActionCompleted, resetProgress } =
-    usePlanProgress(storageKey, knownKeys);
+  const { completed, completedAt, setActionCompleted } = usePlanProgress(
+    storageKey,
+    knownKeys,
+  );
   const execution = useMemo(
     () => buildPlanExecution(plan, now, completed),
     [completed, now, plan],
@@ -317,18 +315,6 @@ export function PlanWorkspace({
     setActionCompleted(key, checked, new Date());
   }
 
-  function handleReset(): void {
-    if (!window.confirm(PLAN_RESET_CONFIRM)) {
-      return;
-    }
-
-    resetProgress();
-    setExpansion((previous) => ({
-      ...previous,
-      keys: new Set(),
-    }));
-  }
-
   return (
     <>
       <NowPanelCompact
@@ -348,12 +334,6 @@ export function PlanWorkspace({
               state: execution.statusState,
               startTime: formatClockTime(plan.start),
             }}
-            action={
-              <ResetPlanButton
-                className="w-[120px]"
-                onClick={handleReset}
-              />
-            }
           />
         </div>
 
@@ -378,17 +358,10 @@ export function PlanWorkspace({
               />
             ))}
           </ol>
-          <div className="mt-6 tablet:hidden">
-            <ResetPlanButton className="w-full" onClick={handleReset} />
-          </div>
         </div>
 
         <div className="hidden self-start tablet:sticky tablet:top-[calc(var(--size-topbar-height)+24px)] tablet:col-start-2 tablet:row-start-2 tablet:block">
           <NowPanelFull view={execution.full} />
-          <ResetPlanButton
-            className="mt-4 hidden w-full tablet:inline-flex desktop:hidden"
-            onClick={handleReset}
-          />
           <PlanDetails rows={execution.details} />
         </div>
       </div>

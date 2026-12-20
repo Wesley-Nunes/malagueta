@@ -27,9 +27,6 @@ export function MealHeader({
         </h1>
         <p className="type-body-sm mt-2 text-ink-secondary">
           {`Serves ${recipe.servings} · ${countLabel(RECIPE_COUNT, "recipe")}`}
-          <span className="hidden tablet:inline">
-            {` · Serve ${initialServeTime}`}
-          </span>
         </p>
       </div>
       <ServeTimeForm

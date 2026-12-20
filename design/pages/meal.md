@@ -59,7 +59,7 @@ The mobile header does not contain a generate button. The generate action exists
 
 - Page gutter: 24px. Content width: 720px. Content starts at y=88 (24px below the 64px topbar).
 - Header is a 158px two-column block:
-  - Left `header-text`: 368px wide. Eyebrow, meal name (`type.display.sm`), meta `Serves 4 · 3 recipes · Serve 19:30`.
+  - Left `header-text`: 368px wide. Eyebrow, meal name (`type.display.sm`), meta `Serves 4 · 3 recipes`.
   - Right `header-actions`: 320px wide at x=400 (32px gap). Contains the `ServeTimeField` (320×98) with 12px gap and the primary `Generate plan` button (320×48).
 - Recipes use `RecipeSection` `Layout=Split`, full width 720px, 437px tall, 32px apart.
 - No sticky action bar; the page scrolls normally.
@@ -85,7 +85,7 @@ The desktop content is capped at 1280px (`size.page.max.width`). Prose uses a 62
 | --- | --- | --- |
 | Eyebrow | Static | `MEAL`, uppercase, `type.eyebrow` |
 | Meal name | Meal data | Uppercase display type; never truncate with an ellipsis on mobile |
-| Meta | Derived | `Serves N · N recipes` on mobile; `Serves N · N recipes · Serve HH:MM` on tablet/desktop |
+| Meta | Derived | `Serves N · N recipes` at every breakpoint |
 | Serve time | User input / query | 24-hour `HH:MM`; default from the meal or current plan |
 | Helper | Static | `We schedule backwards from this time.` |
 | Context | Meal data | `Serves N` in the topbar |

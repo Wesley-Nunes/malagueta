@@ -258,7 +258,7 @@ See [`pages/plan.md`](pages/plan.md).
 - Mobile: compact sticky now panel, horizontally scrollable timeline, steps below.
 - The timeline is one row per step, ordered by the step's first action start; the row label is the step name and the visible timeline carries no resource words. Detail copy uses `Hands-on`, `Oven`, `Burner`, `Bowl`, ` + ` for multiples, and `Waiting` for no resource.
 - Estimated actions show `About`, a criterion line, and a `~` mark on their timeline bar; past their planned end they become Check doneness rather than overdue.
-- Tablet and desktop: two-column workspace with a sticky right rail for the full now panel, reset, and plan details.
+- Tablet and desktop: two-column workspace with a sticky right rail for the full now panel and plan details.
 - Five states: before start, in progress (including check doneness), behind schedule, complete, infeasible.
 
 ## Content rules

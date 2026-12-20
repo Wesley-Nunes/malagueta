@@ -26,9 +26,9 @@ It is functional, not editorial. The meal page decides what to cook; this page r
 | Mobile | `Plan / Mobile / Complete` | 390×844 | All actions done |
 | Mobile | `Plan / Mobile / Infeasible` | 390×844 | No feasible plan for 19:00 |
 | Tablet | `Plan / Tablet / Before start` | 768×1024 | Waiting, full now panel in the rail |
-| Tablet | `Plan / Tablet / In progress` | 768×1024 | Active action, rail with reset and details |
+| Tablet | `Plan / Tablet / In progress` | 768×1024 | Active action, rail with details |
 | Tablet | `Plan / Tablet / Infeasible` | 768×1024 | Conflict notice, no timeline |
-| Desktop | `Plan / Desktop / In progress` | 1440×900 | Two-column workspace, reset in the header |
+| Desktop | `Plan / Desktop / In progress` | 1440×900 | Two-column workspace |
 | Desktop | `Plan / Desktop / Behind schedule` | 1440×900 | Overdue styling across panel, timeline, steps |
 | Desktop | `Plan / Desktop / Complete` | 1440×900 | Completion summary in the rail |
 
@@ -71,7 +71,7 @@ Presentation order is the order of each step's first action start. The visible n
   - Timeline card at y=294, 358×308 (five step rows).
   - `STEPS` label at y=626.
   - Step rows from y=652, 358 wide, 8px apart.
-- Reset sits after the last step, 24px below it, 358×48 Quiet (`Reset plan`), followed by 32px bottom padding.
+- The last step row is followed by 32px bottom padding.
 - No side rail. The now panel is the only persistent element; it is not dismissible.
 
 ### Tablet — 768px
@@ -89,7 +89,6 @@ Presentation order is the order of each step's first action start. The visible n
   - Step rows from y=562, 416 wide, 8px apart.
 - Right rail:
   - `NowPanel` `Mode=Full` at y=204, 280 wide.
-  - `Reset plan` directly below the panel, full rail width 280×48, Quiet.
   - Divider, `PLAN DETAILS` label, then four key/value rows.
   - The rail starts aligned with the timeline. When the page scrolls, the rail sticks 24px below the topbar (y=88).
 - Infeasible: no columns. The notice is 480px wide at x=24, y=204; the help line sits 30px below the notice.
@@ -103,7 +102,6 @@ Presentation order is the order of each step's first action start. The visible n
   - Eyebrow `PLAN` at y=88; `PlanStatus` pill at y=84.
   - Meal name at y=114, `type.display.lg`.
   - Meta at y=184, 640px wide.
-  - `Reset plan` in the header at x=1229, y=114, 120×48, Quiet.
 - Left column:
   - Timeline card at y=224, 872×308 (five step rows).
   - `STEPS` label at y=556.
@@ -293,7 +291,7 @@ The reference action that consumes no resource is `Marinate the fish` in step `0
 - Checking an action updates the count, the step meta, the timeline bar when the action finishes, and the now panel.
 - Checking the last action in the active step marks the step Complete and promotes the next incomplete step.
 - Checking the last action in the plan switches the page to Complete.
-- An action cannot be unchecked after the plan is complete; the reset action is the way back.
+- An action cannot be unchecked after the plan is complete; completion persists across reloads.
 - There is no drag, reorder, or time editing on this page. The plan is a contract produced by the scheduler.
 
 ## Detail copy
@@ -407,7 +405,7 @@ Rows are 26px apart. Labels and values are 13/400; labels secondary, values prim
 - Mobile compact copy: `COMPLETE`, `19:30`, `Meal complete`, `View meal`.
 - Full copy: `SUMMARY`, `Complete`, `Meal complete`, `Served at 19:30 · 3 components · 5 steps`, note `All actions are done. The timeline and steps stay available below.`
 - Every step is Complete and collapsed (`Done · X min`). Details remain available.
-- `Reset plan` remains available: desktop in the header, tablet in the rail, mobile after the steps.
+- There is no reset control on the plan page.
 - The timeline stays visible for reference; it is not replaced by a summary image. On mobile the timeline is horizontally scrolled so the frozen now line and final bars are visible; earlier completed bars remain available by scrolling left, and the desktop Complete frame shows every row's completed bars.
 
 ### Infeasible
@@ -428,16 +426,6 @@ Rows are 26px apart. Labels and values are 13/400; labels secondary, values prim
 - No status pill, no timeline, no now panel, no steps. Nothing has been scheduled; do not show an empty timeline or a disabled step list.
 - The conflict is a page state, not a toast or a modal. It must survive a reload because the query still requests the infeasible time.
 
-## Reset plan
-
-Reset returns the plan to Before start and clears action completion. It never changes the serve time or the meal.
-
-- Desktop: 120×48 Quiet button in the header, right-aligned.
-- Tablet: 280×48 Quiet button directly below the now panel, above the details divider.
-- Mobile: 358×48 Quiet button after the last step, 24px below it.
-- It opens a confirmation before clearing progress. 0.1.0 uses the browser-native confirm with the text `Reset this plan? This clears action progress.`; no custom dialog is part of the 0.1.0 library. Cancel leaves everything untouched.
-- After reset, the page shows Before start, the first action is promoted, and all checkboxes are unchecked.
-
 ## Motion and live updates
 
 - The timer updates once per second in the panel. Announce minute changes to assistive technology at most once per minute; do not announce every second.
@@ -456,7 +444,6 @@ Reset returns the plan to Before start and clears action completion. It never ch
 - Focus is a 2px Tangerine 500 ring. The compact panel is opaque; it is 72–98px tall depending on its content. The step list scrolls beneath it, and a focused control is scrolled to 16px below the panel's real height, never underneath it.
 - Status and overdue state always pair color with a text label.
 - The mobile timeline is horizontally scrollable with keyboard and touch; the step labels stay visible.
-- The reset confirmation is keyboard accessible; focus returns to the reset button on cancel.
 
 ## Implementation mapping
 
@@ -474,7 +461,6 @@ Reset returns the plan to Before start and clears action completion. It never ch
 | Now line | `NowLine` |
 | Steps | `StepRow` State=Collapsed/Expanded/ActiveCollapsed/ActiveExpanded/Complete/Partial |
 | Actions | `ActionRow` State=Unchecked/Active/Ready/Overdue/CheckDoneness/Checked + `Checkbox` |
-| Reset | `Button` Hierarchy=Quiet, State=Default/Hover/Pressed/Focus |
 | Infeasible | `InfeasibleNotice` + `Button` Primary/Quiet |
 | Details | Page composition; type tokens |
 

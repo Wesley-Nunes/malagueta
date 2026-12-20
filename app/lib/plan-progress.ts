@@ -25,9 +25,6 @@ export type PlanProgress = {
   completedAt: string | null;
 };
 
-export const PLAN_RESET_CONFIRM =
-  "Reset this plan? This clears action progress.";
-
 export function planProgressStorageKey(slug: string, plan: Plan): string {
   return `malagueta:plan-progress:v1:${slug}:${plan.start.toISOString()}`;
 }

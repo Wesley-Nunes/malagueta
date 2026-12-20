@@ -148,6 +148,7 @@ describe("plan page", () => {
         "not.contain.text",
         "~",
       );
+      cy.contains("button", "Reset plan").should("not.exist");
     });
   });
 
@@ -733,12 +734,11 @@ describe("plan page", () => {
       cy.contains("Lorem ipsum").should("not.exist");
     });
 
-    it("freezes the now line at completion time and reset restores live state - desktop", () => {
+    it("freezes the now line at completion time and stays complete as time passes - desktop", () => {
       const serveDate = referenceServeDate();
       const start = planStartFor(serveDate);
       const serve = formatTime(serveDate);
       const completedAt = formatTime(shiftMinutes(start, 20));
-      const resetAt = formatTime(shiftMinutes(start, 25));
       const stepActionCounts = [3, 1, 2, 2, 3];
 
       cy.setDevice("desktop");
@@ -796,30 +796,12 @@ describe("plan page", () => {
         "data-now-time",
         completedAt,
       );
-
-      cy.on("window:confirm", () => true);
-      cy.contains("button", "Reset plan").filter(":visible").click();
-
       cy.get("[data-now-panel='full']").should(
-        "not.have.attr",
+        "have.attr",
         "data-state",
         "complete",
       );
-      cy.get("[data-now-line]").should("have.attr", "data-now-time", resetAt);
-      cy.get("[data-timeline-bar][data-state='complete']").should("not.exist");
-      cy.get("[data-step-row]").eq(0).then(($row) => {
-        const state = $row.attr("data-state") ?? "";
-
-        if (state === "collapsed" || state === "activeCollapsed") {
-          cy.wrap($row).find("button").click();
-        }
-      });
-      cy.get("[data-step-row]")
-        .eq(0)
-        .find("[data-action-row] input")
-        .each(($input) => {
-          cy.wrap($input).should("not.be.checked");
-        });
+      cy.contains("button", "Reset plan").should("not.exist");
     });
 
     (["tablet", "desktop"] as const).forEach((device) => {
@@ -844,7 +826,7 @@ describe("plan page", () => {
       });
     });
 
-    it("completes the plan when every action is checked and resets it after confirmation - desktop", () => {
+    it("completes the plan when every action is checked and keeps completion across reload - desktop", () => {
       const serveDate = referenceServeDate();
       const start = planStartFor(serveDate);
       const serve = formatTime(serveDate);
@@ -897,59 +879,15 @@ describe("plan page", () => {
           .and("contain.text", doneMeta[index] ?? "");
       });
 
-      let allowReset = false;
-
-      cy.on("window:confirm", (message) => {
-        expect(message).to.eq("Reset this plan? This clears action progress.");
-        return allowReset;
-      });
-
-      cy.contains("button", "Reset plan").filter(":visible").click();
-      cy.get("[data-now-panel='full']").should(
-        "have.attr",
-        "data-state",
-        "complete",
-      );
-      cy.get("[data-timeline-bar][data-state='complete']").should("have.length", 11);
-
-      cy.then(() => {
-        allowReset = true;
-      });
-      cy.contains("button", "Reset plan").filter(":visible").click();
-
-      cy.get("[data-now-panel='full']").should(
-        "have.attr",
-        "data-state",
-        "waiting",
-      );
-      cy.get("[data-now-panel='full']").within(() => {
-        cy.contains("NEXT").should("be.visible");
-        cy.contains("Pat the fish dry").should("be.visible");
-      });
-      cy.get("[data-now-line]").should("not.exist");
-      cy.get("[data-timeline-bar][data-state='complete']").should("not.exist");
-      cy.get("[data-step-row]")
-        .eq(0)
-        .should("have.attr", "data-state", "collapsed")
-        .and("contain.text", "3 actions · 18 min");
-
+      cy.contains("button", "Reset plan").should("not.exist");
       cy.reload();
 
-      cy.get("[data-now-panel='full']").should(
-        "have.attr",
-        "data-state",
-        "waiting",
-      );
-      cy.get("[data-step-row]")
-        .eq(0)
-        .contains("button", "Details")
-        .click();
-      cy.get("[data-step-row]")
-        .eq(0)
-        .find("[data-action-row] input")
-        .each(($input) => {
-          cy.wrap($input).should("not.be.checked");
+      cy.get("[data-now-panel='full']")
+        .should("have.attr", "data-state", "complete")
+        .within(() => {
+          cy.contains("Meal complete").should("be.visible");
         });
+      cy.get("[data-timeline-bar][data-state='complete']").should("have.length", 11);
     });
   });
 });

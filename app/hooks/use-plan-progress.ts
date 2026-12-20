@@ -17,7 +17,6 @@ type UsePlanProgress = {
     checked: boolean,
     checkedAt: Date,
   ) => void;
-  resetProgress: () => void;
 };
 
 export function usePlanProgress(
@@ -62,17 +61,9 @@ export function usePlanProgress(
     },
     [knownKeys, storageKey],
   );
-  const resetProgress = useCallback(() => {
-    setPlanProgress(storageKey, {
-      completed: new Set(),
-      completedAt: null,
-    });
-  }, [storageKey]);
-
   return {
     completed: progress.completed,
     completedAt: progress.completedAt,
     setActionCompleted,
-    resetProgress,
   };
 }

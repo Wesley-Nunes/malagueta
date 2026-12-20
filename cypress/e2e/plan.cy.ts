@@ -45,6 +45,25 @@ function planStartFor(serveDate: Date): Date {
   return shiftMinutes(serveDate, -PLAN_DURATION_MIN);
 }
 
+const SECOND_MS = 1_000;
+
+// The plan is built when the page opens, from the browser clock. Visit at or
+// before the plan start so the plan is feasible, then jump to the target time.
+function visitPlanAt(serve: string, start: Date, target: Date): void {
+  if (target.getTime() <= start.getTime()) {
+    cy.clock(target.getTime());
+    cy.visit(`${PLAN_PATH}?serve=${serve}`);
+    return;
+  }
+
+  cy.clock(start.getTime());
+  cy.visit(`${PLAN_PATH}?serve=${serve}`);
+  // Wait for the plan to build at the page's own clock before moving time.
+  cy.contains("TIMELINE").should("be.visible");
+  cy.clock().invoke("setSystemTime", target.getTime() - SECOND_MS);
+  cy.tick(SECOND_MS);
+}
+
 function feasibleServeTime(): string {
   // A clock time already passed today means tomorrow, so this stays feasible
   // even when the test runs shortly before midnight.
@@ -185,8 +204,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("mobile");
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.contains(`Starts ${formatTime(start)}`).should("be.visible");
       cy.get("[data-now-panel='compact']").within(() => {
@@ -215,8 +233,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.get("[data-now-panel='full']").within(() => {
         cy.contains("NEXT").should("be.visible");
@@ -253,8 +270,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("mobile");
-      cy.clock(new Date(start.getTime() + 30_000).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, new Date(start.getTime() + 30_000));
 
       cy.contains("In progress").should("be.visible");
       cy.get("[data-now-panel='compact']").within(() => {
@@ -325,8 +341,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
-      cy.clock(new Date(start.getTime() + 30_000).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, new Date(start.getTime() + 30_000));
 
       cy.get("[data-now-panel='full']").within(() => {
         cy.contains("NOW").should("be.visible");
@@ -353,8 +368,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("mobile");
-      cy.clock(shiftMinutes(start, 19).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 19));
 
       cy.contains("In progress").should("be.visible");
       cy.contains("Behind schedule").should("not.exist");
@@ -389,8 +403,7 @@ describe("plan page", () => {
       const serve = formatTime(serveDate);
 
       cy.setDevice("desktop");
-      cy.clock(shiftMinutes(start, 24).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 24));
 
       cy.contains("Behind schedule").should("be.visible");
       cy.get("[data-timeline-bar][aria-label^='Preheat the oven']").should(
@@ -426,8 +439,7 @@ describe("plan page", () => {
 
       cy.setDevice("mobile");
       cy.clearLocalStorage();
-      cy.clock(new Date(start.getTime() + 30_000).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, new Date(start.getTime() + 30_000));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -465,8 +477,7 @@ describe("plan page", () => {
 
       cy.setDevice("mobile");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -514,8 +525,7 @@ describe("plan page", () => {
 
       cy.setDevice("mobile");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, 19).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 19));
 
       cy.contains("In progress").should("be.visible");
       cy.get("[data-now-panel='compact']").should(
@@ -618,8 +628,7 @@ describe("plan page", () => {
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -658,8 +667,7 @@ describe("plan page", () => {
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, 12).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 12));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -735,8 +743,7 @@ describe("plan page", () => {
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, 20).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, 20));
 
       cy.get("[data-step-row]")
         .eq(0)
@@ -823,8 +830,7 @@ describe("plan page", () => {
 
         cy.setDevice(device);
         cy.clearLocalStorage();
-        cy.clock(shiftMinutes(start, -7).getTime());
-        cy.visit(`${PLAN_PATH}?serve=${serve}`);
+        visitPlanAt(serve, start, shiftMinutes(start, -7));
 
         cy.get("[data-step-row]")
           .eq(0)
@@ -845,8 +851,7 @@ describe("plan page", () => {
 
       cy.setDevice("desktop");
       cy.clearLocalStorage();
-      cy.clock(shiftMinutes(start, -7).getTime());
-      cy.visit(`${PLAN_PATH}?serve=${serve}`);
+      visitPlanAt(serve, start, shiftMinutes(start, -7));
 
       const doneMeta = [
         "Done · 18 min",

@@ -31,6 +31,25 @@ An open-source meal orchestration platform that transforms individual recipes in
 
 Malagueta helps you combine recipes, adapt ingredient quantities, validate kitchen resources, and coordinate the preparation of complete meals.
 
+## Why this project
+
+*Part of a series of agentic-development lab notes: [loswick](https://github.com/Wesley-Nunes/loswick) → [skill-issue-dg](https://github.com/Wesley-Nunes/skill-issue-dg) → **malagueta**.*
+
+This one started with a real cooking need: when several dishes have to reach the table together, the hard part is not the recipes — it is the orchestration. After skill-issue-dg, I also wanted a next challenge that would push my agentic practice further, and a meal planner was a deliberate choice of domain. It has real invariants — action dependencies, kitchen resource capacity, backward scheduling from a serve time — and a design-heavy interface, so specs and design decisions would have to carry weight.
+
+The hypothesis: can an agent on an open model build a complex application well when guided by Spec-Driven Development (Matt Pocock's skills: grill → spec → tickets → implement, with pull-request review) and a Penpot MCP + Penpot AI Kit atomic-design pipeline?
+
+It complements skill-issue-dg. The role-based handoffs of the game become formal specs, tickets and pull requests here, and a visual source of truth is added: I wrote the moodboard, the agent and I wrote `DESIGN.md`, and after each spec the model accesses Penpot through the MCP to create the screen designs following atomic design and the AI Kit. The goal is to build it as if it were born to be a professional application — 0.1.0 is only the first slice.
+
+**Experiment log** — Dec 2026 · OpenCode free tier, DeepSeek V4.1 Flash Free · SDD + Matt Pocock's skills + Penpot MCP + Penpot AI Kit · ~3 weeks to 0.1.0 · $0
+
+### What I observed
+
+- The spec-driven path held end to end: DDD drafts and grill sessions recorded vocabulary in `docs/GLOSSARY.md` and hard-to-reverse choices in `docs/adr/`; specs and vertical-slice tickets lived as GitHub issues, and implementation ran one fresh context per ticket on an integration branch behind pull requests.
+- Penpot stayed the design source of truth: page specs and frame exports under `design/pages/`, a three-level token hierarchy (primitive → semantic → component), components on a `_components` library page, and the snapshot tracked with Git LFS.
+- Honest limits: I made the product calls and guided the design of the product and the UI. The project is not big yet, but the intent was to develop it as if it were born to be a professional application. Part of the rework came from ADR files that were not described well enough.
+- The last mile is not automatic: the agent exports each approved screen from Penpot, but the implementation phase does not always match it.
+
 ## What works in 0.1.0
 
 Version 0.1.0 is a single-recipe vertical slice. Opening the app takes you to the demo meal card, where you can review the dish, its ingredients and its step outline, choose a serve time, and generate a cooking plan.

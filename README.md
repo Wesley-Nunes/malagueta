@@ -31,6 +31,15 @@ An open-source meal orchestration platform that transforms individual recipes in
 
 Malagueta helps you combine recipes, adapt ingredient quantities, validate kitchen resources, and coordinate the preparation of complete meals.
 
+## What works in 0.1.0
+
+Version 0.1.0 is a single-recipe vertical slice. Opening the app takes you to the demo meal card, where you can review the dish, its ingredients and its step outline, choose a serve time, and generate a cooking plan.
+
+- Recipes are validated JSON data, not code. The current contract is schema version 2; see the [Recipe Format](docs/RECIPE_FORMAT.md) guide and the demo recipe in `content/recipes/oven-baked-fish-steaks-with-vegetables.json`.
+- The planner schedules backwards from the chosen serve time, respecting dependencies and the closed kitchen resources (`cook`, `oven`, `burner`, `bowl`). If the requested time is too soon, the app shows the conflict and the earliest feasible time instead of an impossible plan.
+- The plan has a shareable URL carrying the serve time, a step-row timeline, a now panel, expandable steps, and checkable actions that persist in the browser across reloads. Estimated actions show their completion criterion, and once an estimated action passes its planned end unchecked it shows `Check doneness` instead of becoming overdue.
+- Accounts, a database, multiple recipes per meal, scaling and measurement conversion are out of scope for 0.1.0. See the [0.1.0 release notes](CHANGELOG.md) for scope and limitations.
+
 ## Getting Started
 
 ### Prerequisites
@@ -50,10 +59,6 @@ pnpm install
 
 If you cloned before installing Git LFS, run `git lfs pull` first.
 
-### Start Local Supabase
-
-**TBD**
-
 ### Development
 
 Start the application:
@@ -71,6 +76,8 @@ pnpm build
 ## Documentation
 
 - [Project Overview](docs/PROJECT.md)
+- [Recipe Format](docs/RECIPE_FORMAT.md)
+- [Release Notes](CHANGELOG.md)
 - [Domain Glossary](docs/GLOSSARY.md)
 - [Architecture Decisions](docs/adr/)
 - [Technology Stack](docs/TECH_STACK.md)
